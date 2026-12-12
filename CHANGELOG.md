@@ -2,6 +2,12 @@
 
 Public release history.
 
+## v1.5.12
+
+- **Remember Sequential downloads per host.** The setting starts unchecked the first time on each Brave Search host and then remembers checked/unchecked choices separately on `search.brave.com` and `safe.search.brave.com`.
+- **Keep the explicit handoff.** When Markdown and HTML are both selected and sequential mode is on, the first file starts and the next starts only after the user clicks **Continue to next file**. The release keeps `@grant none`; it does not infer native Save As dialog closure. PDF remains on the existing print-preview path.
+- **Regression coverage.** Firefox fixture tests cover first-use-off behavior, per-host persistence, both download orders, and the explicit Continue gate. Native Save As and installed userscript-manager behavior are not certified by these tests.
+
 ## v1.5.11
 
 - **Preserve raw question text.** Keep meaningful newlines, tabs, and indentation in exported questions. Remove Brave's expand/collapse controls structurally from a clone so user-written phrases such as “Show more” are retained.

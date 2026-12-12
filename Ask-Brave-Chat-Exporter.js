@@ -3,7 +3,7 @@
 // @namespace    http://tampermonkey.net/
 // @updateURL    https://raw.githubusercontent.com/abdo2048/Ask-Brave-Chat-Exporter/main/Ask-Brave-Chat-Exporter.js
 // @downloadURL  https://raw.githubusercontent.com/abdo2048/Ask-Brave-Chat-Exporter/main/Ask-Brave-Chat-Exporter.js
-// @version      1.5.11
+// @version      1.5.12
 // @description  Export Ask Brave conversations to Markdown, HTML, and PDF with Sources, captured shopping results, and saved settings
 // @author       abdo2048
 // @match        https://search.brave.com/*
@@ -65,7 +65,14 @@
         + ' (Brave CSP blocks the required eval). Clipboard-write capture is active.'
         + ' For full features install Tampermonkey or Violentmonkey.');
     function showBanner() {
+        var host = String(window.location && window.location.hostname || 'unknown').toLowerCase();
+        // localStorage is origin-scoped; including the hostname also makes the per-host intent explicit.
+        var dismissKey = 'abx_limited_mode_dismissed_v1:' + host;
+        try { if (window.localStorage.getItem(dismissKey) === '1') return; } catch (e) {}
+        if (document.getElementById('abx-limited-mode-banner')) return;
+
         var el = document.createElement('div');
+        el.id = 'abx-limited-mode-banner';
         el.setAttribute('role', 'alert');
         el.style.position = 'fixed';
         el.style.top = '16px';
@@ -73,7 +80,8 @@
         el.style.transform = 'translateX(-50%)';
         el.style.maxWidth = '560px';
         el.style.width = 'calc(100% - 32px)';
-        el.style.padding = '12px 40px 12px 16px';
+        el.style.boxSizing = 'border-box';
+        el.style.padding = '12px 16px';
         el.style.background = '#dc2626';
         el.style.color = '#fff';
         el.style.borderRadius = '8px';
@@ -83,19 +91,44 @@
         el.innerHTML = '<strong>Greasemonkey: limited mode.</strong> '
             + 'API capture is disabled - clipboard/DOM fallback active. '
             + 'Install <b>Tampermonkey</b> or <b>Violentmonkey</b> for full features.';
+
+        var actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.flexWrap = 'wrap';
+        actions.style.justifyContent = 'flex-end';
+        actions.style.gap = '8px';
+        actions.style.marginTop = '12px';
+
+        function styleAction(button, primary) {
+            button.type = 'button';
+            button.style.minHeight = '36px';
+            button.style.padding = '7px 12px';
+            button.style.borderRadius = '6px';
+            button.style.font = '600 13px/1.2 system-ui,-apple-system,Segoe UI,sans-serif';
+            button.style.cursor = 'pointer';
+            button.style.border = primary ? '1px solid #fff' : '1px solid rgba(255,255,255,0.8)';
+            button.style.background = primary ? '#fff' : 'rgba(127,29,29,0.25)';
+            button.style.color = primary ? '#7f1d1d' : '#fff';
+        }
+
         var closeBtn = document.createElement('button');
-        closeBtn.textContent = 'X';
-        closeBtn.setAttribute('aria-label', 'Dismiss');
-        closeBtn.style.position = 'absolute';
-        closeBtn.style.top = '6px';
-        closeBtn.style.right = '8px';
-        closeBtn.style.background = 'transparent';
-        closeBtn.style.border = '0';
-        closeBtn.style.color = '#fff';
-        closeBtn.style.fontSize = '18px';
-        closeBtn.style.cursor = 'pointer';
-        closeBtn.addEventListener('click', function () { el.remove(); });
-        el.appendChild(closeBtn);
+        closeBtn.textContent = 'Close';
+        closeBtn.setAttribute('aria-label', 'Close this limited-mode notice');
+        styleAction(closeBtn, false);
+        closeBtn.addEventListener('click', function () { if (el.parentNode) el.remove(); });
+
+        var dontShowBtn = document.createElement('button');
+        dontShowBtn.textContent = "Don't Show Again";
+        dontShowBtn.setAttribute('aria-label', "Don't show the limited-mode notice again on this host");
+        styleAction(dontShowBtn, true);
+        dontShowBtn.addEventListener('click', function () {
+            try { window.localStorage.setItem(dismissKey, '1'); } catch (e) {}
+            if (el.parentNode) el.remove();
+        });
+
+        actions.appendChild(closeBtn);
+        actions.appendChild(dontShowBtn);
+        el.appendChild(actions);
         document.body.appendChild(el);
         setTimeout(function () { if (el.parentNode) el.remove(); }, 12000);
     }
@@ -110,7 +143,7 @@
  * CONFIG
  * ========================================================================= */
 const CONFIG = {
-    SCRIPT_VERSION: '1.5.11',
+    SCRIPT_VERSION: '1.5.12',
     COPY_DELAY: 200,
     MAX_TITLE_LENGTH: 40,
     EXPORT_MODE: 'auto',
@@ -119,7 +152,8 @@ const CONFIG = {
     SOURCES_IN_PRINT_KEY: 'abx_sources_in_print_v1',
     SHOPPING_IN_PRINT_KEY: 'abx_shopping_in_print_v1',
     PDF_PROFILE_KEY: 'abx_pdf_profile_v1',
-    EXPORT_FORMATS_KEY: 'abx_export_formats_v1'
+    EXPORT_FORMATS_KEY: 'abx_export_formats_v1',
+    SEQUENTIAL_DOWNLOADS_KEY: 'abx_sequential_downloads_v1'
 };
 
 const DEFAULT_FONT_SETTINGS = {
@@ -180,6 +214,12 @@ function saveExportFormats(formats) {
         pdf: !!(formats && formats.pdf)
     };
     try { localStorage.setItem(CONFIG.EXPORT_FORMATS_KEY, JSON.stringify(saved)); } catch (e) {}
+}
+function loadSequentialDownloads() {
+    try { return localStorage.getItem(CONFIG.SEQUENTIAL_DOWNLOADS_KEY) === '1'; } catch (e) { return false; }
+}
+function saveSequentialDownloads(enabled) {
+    try { localStorage.setItem(CONFIG.SEQUENTIAL_DOWNLOADS_KEY, enabled ? '1' : '0'); } catch (e) {}
 }
 function loadSourcesInPrint() {
     try {
@@ -1236,8 +1276,14 @@ function abxUniqueSlug(text) {
  * ========================================================================= */
 function createExportButton() {
     const btn = document.createElement('button');
-    btn.innerHTML = '💾 Export';
+    btn.type = 'button';
+    btn.innerHTML = '<span class="abx-export-desktop-label">💾 Export</span>' +
+        '<svg class="abx-export-mobile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path d="M5 3.5h12l3.5 3.5v12A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5Z"/>' +
+        '<path d="M7 3.5v6h10v-6M7 20.5v-7h10v7M16 5.5h1.5"/></svg>';
     btn.id = 'brave-export-btn';
+    btn.setAttribute('aria-label', 'Export conversation');
+    btn.title = 'Export conversation';
     btn.style.cssText = `
         position: fixed; bottom: 20px; right: 20px; z-index: 99999;
         padding: 12px 24px;
@@ -1250,6 +1296,118 @@ function createExportButton() {
     btn.onmouseout  = function () { this.style.transform = 'translateY(0)'; };
     btn.onclick = showExportDialog;
     abxAppendToDoc(btn, false);
+
+    const mobileQuery = window.matchMedia ? window.matchMedia('(max-width: 700px)') : null;
+    let observedInput = null;
+    let observedComposer = null;
+    let composerResizeObserver = null;
+    let discoveryObserver = null;
+    let positionFrame = 0;
+
+    function schedulePositionUpdate() {
+        if (positionFrame) return;
+        const requestFrame = window.requestAnimationFrame || function (callback) { return setTimeout(callback, 0); };
+        positionFrame = requestFrame(function () {
+            positionFrame = 0;
+            positionMobileExportButton();
+        });
+    }
+
+    function observeComposer() {
+        const input = document.querySelector('textarea#tap-input-field');
+        const composer = input && (input.closest('.ask-center-footer') ||
+            input.closest('.tap-input-field-wrapper') || input);
+        if (input === observedInput && composer === observedComposer) return !!input;
+        if (composerResizeObserver) composerResizeObserver.disconnect();
+        observedInput = input;
+        observedComposer = composer;
+        if (input && typeof ResizeObserver === 'function') {
+            composerResizeObserver = new ResizeObserver(schedulePositionUpdate);
+            if (composer) composerResizeObserver.observe(composer);
+            if (composer && composer !== input) composerResizeObserver.observe(input);
+        }
+        return !!input;
+    }
+
+    function setFixedCoordinate(property, rectProperty, target) {
+        btn.style.setProperty(property, target.toFixed(2) + 'px', 'important');
+        const actual = btn.getBoundingClientRect()[rectProperty];
+        if (Number.isFinite(actual) && Math.abs(actual - target) > 1) {
+            const current = parseFloat(btn.style.getPropertyValue(property));
+            if (Number.isFinite(current)) {
+                btn.style.setProperty(property, (current + target - actual).toFixed(2) + 'px', 'important');
+            }
+        }
+    }
+
+    function positionMobileExportButton() {
+        const isMobile = mobileQuery ? mobileQuery.matches : window.innerWidth <= 700;
+        if (!isMobile) {
+            btn.style.removeProperty('top');
+            btn.style.removeProperty('left');
+            btn.style.setProperty('right', '20px');
+            btn.style.setProperty('bottom', '20px');
+            return;
+        }
+
+        observeComposer();
+        const visual = window.visualViewport || null;
+        const viewLeft = visual && Number.isFinite(Number(visual.offsetLeft)) ? Number(visual.offsetLeft) : 0;
+        const viewTop = visual && Number.isFinite(Number(visual.offsetTop)) ? Number(visual.offsetTop) : 0;
+        const viewWidth = visual && Number(visual.width) > 0 ? Number(visual.width) : window.innerWidth;
+        const viewHeight = visual && Number(visual.height) > 0 ? Number(visual.height) : window.innerHeight;
+        const viewRight = viewLeft + viewWidth;
+        const viewBottom = viewTop + viewHeight;
+        const buttonRect = btn.getBoundingClientRect();
+        const buttonWidth = buttonRect.width || 56;
+        const buttonHeight = buttonRect.height || 56;
+        const safe = 8;
+        const gap = 12;
+        const clipped = 10;
+
+        let targetTop = observedComposer
+            ? observedComposer.getBoundingClientRect().top - gap - buttonHeight
+            : viewBottom - buttonHeight - gap;
+        const minTop = viewTop + safe;
+        const maxTop = viewBottom - buttonHeight - safe;
+        if (maxTop >= minTop) targetTop = Math.max(minTop, Math.min(targetTop, maxTop));
+        else targetTop = minTop;
+
+        let targetLeft = viewRight - buttonWidth + clipped;
+        const minVisible = Math.min(44, buttonWidth);
+        targetLeft = Math.max(viewLeft + minVisible - buttonWidth, targetLeft);
+
+        btn.style.setProperty('position', 'fixed', 'important');
+        btn.style.setProperty('right', 'auto', 'important');
+        btn.style.setProperty('bottom', 'auto', 'important');
+        setFixedCoordinate('left', 'left', targetLeft);
+        setFixedCoordinate('top', 'top', targetTop);
+    }
+
+    schedulePositionUpdate();
+    if (window.addEventListener) {
+        window.addEventListener('resize', schedulePositionUpdate);
+        window.addEventListener('orientationchange', schedulePositionUpdate);
+        window.addEventListener('scroll', schedulePositionUpdate, true);
+    }
+    if (mobileQuery) {
+        if (typeof mobileQuery.addEventListener === 'function') mobileQuery.addEventListener('change', schedulePositionUpdate);
+        else if (typeof mobileQuery.addListener === 'function') mobileQuery.addListener(schedulePositionUpdate);
+    }
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+        window.visualViewport.addEventListener('resize', schedulePositionUpdate);
+        window.visualViewport.addEventListener('scroll', schedulePositionUpdate);
+    }
+    if (!observeComposer() && document.documentElement && typeof MutationObserver === 'function') {
+        discoveryObserver = new MutationObserver(function () {
+            if (observeComposer()) {
+                schedulePositionUpdate();
+                discoveryObserver.disconnect();
+                discoveryObserver = null;
+            }
+        });
+        discoveryObserver.observe(document.documentElement, { childList: true, subtree: true });
+    }
 }
 
 /* =========================================================================
@@ -1571,8 +1729,16 @@ function showExportDialog() {
             </div>
         </fieldset>
 
+        <div class="export-dialog-sequential" role="group" aria-labelledby="sequential-download-label" aria-describedby="sequential-download-help">
+            <label class="export-dialog-option" for="sequential-downloads">
+                <input type="checkbox" id="sequential-downloads" ${loadSequentialDownloads() ? 'checked' : ''}>
+                <span id="sequential-download-label">Sequential downloads</span>
+            </label>
+            <p id="sequential-download-help" class="export-dialog-hint">Starts off on this host and remembers your choice. With Markdown and HTML selected, handle the first file in your browser, then click Continue to next file before the next download starts. PDF keeps its print-preview flow.</p>
+        </div>
+
         <details id="capture-method-block" class="export-dialog-field" aria-labelledby="capture-method-label" aria-describedby="capture-method-help capture-method-note">
-            <summary id="capture-method-label" class="export-dialog-summary" title="Choose how answers are captured.">Capture method</summary>
+            <summary id="capture-method-label" class="export-dialog-summary" title="Choose how answers are captured.">📝 Capture method</summary>
             <div class="export-dialog-segmented" role="radiogroup" aria-labelledby="capture-method-label">
                 <label class="export-dialog-option" title="Uses the answer shown. Sources require a verified match.">
                     <input type="radio" name="export-mode" value="auto" checked><span>Auto</span>
@@ -1641,6 +1807,11 @@ function showExportDialog() {
     </div>`;
 
     document.body.appendChild(dialog);
+
+    const sequentialDownloadsCheckbox = dialog.querySelector('#sequential-downloads');
+    if (sequentialDownloadsCheckbox) {
+        sequentialDownloadsCheckbox.addEventListener('change', () => saveSequentialDownloads(sequentialDownloadsCheckbox.checked));
+    }
 
     const diagnosticsReviewButton = dialog.querySelector('#review-diagnostics-btn');
     if (diagnosticsReviewButton) diagnosticsReviewButton.addEventListener('click', () => {
@@ -1764,6 +1935,8 @@ function showExportDialog() {
         const shoppingCheckbox = document.getElementById('shopping-in-print');
         const shoppingInPrint = !!(shoppingCheckbox && shoppingCheckbox.checked);
         saveShoppingInPrint(shoppingInPrint);
+        const sequentialDownloads = !!document.getElementById('sequential-downloads').checked;
+        saveSequentialDownloads(sequentialDownloads);
         const pdfProfile = pdfProfileEl ? pdfProfileEl.value : loadPdfProfile();
         savePdfProfile(pdfProfile);
         saveExportFormats({
@@ -1776,7 +1949,8 @@ function showExportDialog() {
             chosenMode: modeEl ? modeEl.value : 'auto',
             sourcesInPrint: sourcesInPrint,
             shoppingInPrint: shoppingInPrint,
-            pdfProfile: pdfProfile
+            pdfProfile: pdfProfile,
+            sequentialDownloads: sequentialDownloads
         };
     };
 
@@ -1799,7 +1973,7 @@ function showExportDialog() {
         }
         closeDialog();
         startExport(settings.title, exportMd, exportHtml, settings.chosenMode,
-            settings.sourcesInPrint, exportPdf ? settings.pdfProfile : null, printWindow, settings.pdfProfile, settings.shoppingInPrint);
+            settings.sourcesInPrint, exportPdf ? settings.pdfProfile : null, printWindow, settings.pdfProfile, settings.shoppingInPrint, settings.sequentialDownloads);
     };
 
     const handleEnterKey = function (e) {
@@ -1931,7 +2105,7 @@ function printHTMLInPopup(printWindow, html) {
 /* =========================================================================
  * EXPORT FLOW
  * ========================================================================= */
-async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInPrint, pdfMode, printWindow, selectedPdfProfile, shoppingInPrint) {
+async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInPrint, pdfMode, printWindow, selectedPdfProfile, shoppingInPrint, sequentialDownloads) {
     showOverlay();
     const mode = modeOverride || CONFIG.EXPORT_MODE || 'auto';
     const diagnosticAttempt = abxBeginExportDiagnostics({
@@ -1948,18 +2122,27 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
         abxUpdateExportDiagnostics(diagnosticAttempt, conversation);
 
         const chatUrl = getCurrentChatURL();
+        let previousDownloadFilename = null;
 
         if (exportMd) {
             failureCategory = 'markdown-export';
             updateOverlay('Generating Markdown...');
             const md = generateMarkdown(title, conversation, usedMode, chatUrl);
-            downloadFile(md, sanitizeFilename(title) + '.md', 'text/markdown');
+            previousDownloadFilename = sanitizeFilename(title) + '.md';
+            downloadFile(md, previousDownloadFilename, 'text/markdown');
         }
         if (exportHtml) {
             failureCategory = 'html-export';
             updateOverlay('Generating HTML...');
             const html = generateHTML(title, conversation, usedMode, sourcesInPrint, { chatUrl: chatUrl, shoppingInPrint: shoppingInPrint });
-            if (html) downloadFile(html, sanitizeFilename(title) + '.html', 'text/html');
+            const htmlFilename = sanitizeFilename(title) + '.html';
+            if (html) {
+                if (sequentialDownloads && previousDownloadFilename) {
+                    await abxWaitForNextDownload(previousDownloadFilename, htmlFilename);
+                }
+                downloadFile(html, htmlFilename, 'text/html');
+                previousDownloadFilename = htmlFilename;
+            }
         }
         if (pdfMode) {
             failureCategory = 'pdf-preview';
@@ -3987,6 +4170,49 @@ function hideOverlay() {
     if (el) el.remove();
 }
 
+function abxWaitForNextDownload(completedFilename, nextFilename) {
+    hideOverlay();
+    return new Promise(resolve => {
+        const backdrop = document.createElement('div');
+        backdrop.id = 'abx-sequential-download-overlay';
+        backdrop.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.82);box-sizing:border-box;';
+
+        const dialog = document.createElement('section');
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-labelledby', 'abx-sequential-download-title');
+        dialog.setAttribute('aria-describedby', 'abx-sequential-download-help');
+        dialog.style.cssText = 'width:min(460px,100%);padding:24px;border-radius:12px;background:#fff;color:#0f172a;box-shadow:0 12px 36px rgba(0,0,0,0.4);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;box-sizing:border-box;';
+
+        const heading = document.createElement('h2');
+        heading.id = 'abx-sequential-download-title';
+        heading.textContent = 'Next download is ready';
+        heading.style.cssText = 'margin:0 0 12px;font-size:20px;line-height:1.25;color:inherit;';
+
+        const message = document.createElement('p');
+        message.id = 'abx-sequential-download-help';
+        message.textContent = 'Handle ' + String(completedFilename) + ' in your browser, then click below to start ' + String(nextFilename) + '.';
+        message.style.cssText = 'margin:0 0 18px;overflow-wrap:anywhere;';
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Continue to next file';
+        button.style.cssText = 'min-height:44px;padding:10px 16px;border:0;border-radius:8px;background:#4f46e5;color:#fff;font:600 14px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;';
+        button.addEventListener('click', function () {
+            backdrop.remove();
+            showOverlay();
+            resolve();
+        }, { once: true });
+
+        dialog.appendChild(heading);
+        dialog.appendChild(message);
+        dialog.appendChild(button);
+        backdrop.appendChild(dialog);
+        document.body.appendChild(backdrop);
+        button.focus();
+    });
+}
+
 /* =========================================================================
  * UTILITIES
  * ========================================================================= */
@@ -4043,6 +4269,28 @@ function injectDialogCSS() {
     const style = document.createElement('style');
     style.id = 'abx-dialog-css';
     style.textContent = `
+#brave-export-btn { box-sizing: border-box; }
+#brave-export-btn .abx-export-mobile-icon { display: none; }
+@media (max-width: 700px) {
+  #brave-export-btn {
+    position: fixed !important;
+    width: 56px !important; min-width: 56px !important; max-width: 56px !important;
+    height: 56px !important; min-height: 56px !important; max-height: 56px !important;
+    padding: 0 !important; border-radius: 50% !important;
+    display: flex !important; align-items: center !important; justify-content: center !important;
+    overflow: hidden !important; font-size: 0 !important; line-height: 1 !important;
+    right: auto !important; bottom: auto !important;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s ease !important;
+  }
+  #brave-export-btn .abx-export-desktop-label { display: none !important; }
+  #brave-export-btn .abx-export-mobile-icon {
+    display: block !important; width: 25px !important; height: 25px !important;
+    flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  #brave-export-btn:hover { transform: none !important; }
+}
 .export-dialog-wrapper {
   --abx-dialog-overlay: rgba(15,23,42,0.72);
   --abx-dialog-surface: #ffffff;
@@ -4103,6 +4351,9 @@ function injectDialogCSS() {
   background: var(--abx-dialog-selected); border-color: var(--abx-dialog-accent); font-weight: 600;
 }
 .export-dialog-html-print, .export-dialog-pdf-profile { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--abx-dialog-border); }
+.export-dialog-sequential { margin: 0 0 18px; padding: 12px; border: 1px solid var(--abx-dialog-border); border-radius: 8px; background: var(--abx-dialog-surface-muted); }
+.export-dialog-sequential .export-dialog-option { min-height: 36px; font-weight: 600; }
+.export-dialog-sequential .export-dialog-hint { margin: 4px 0 0; }
 .export-dialog-html-print[hidden], .export-dialog-pdf-profile[hidden] { display: none !important; }
 .export-dialog-html-print .export-dialog-label, .export-dialog-pdf-profile .export-dialog-label { margin-bottom: 7px; }
 .export-dialog-option--sources { margin-top: 0; font-size: 13px; }

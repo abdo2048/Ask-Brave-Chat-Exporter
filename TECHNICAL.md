@@ -1,6 +1,6 @@
 # Ask Brave Chat Exporter — Technical Overview
 
-This note summarizes the behavior of the v1.5.11 userscript for users and contributors.
+This note summarizes the behavior of the v1.5.12 userscript for users and contributors.
 
 ## Where it runs
 
@@ -33,7 +33,9 @@ The two PDF profiles use a sandboxed browser print preview. After validating the
 
 Reading PDF adds a top/side inset to its printed Contents page and keeps eligible compact heading/table groups with 1–8 body rows together when they fit. Larger and oversized tables can still fragment across pages with repeated headers. Print-friendly PDF and downloaded-HTML print styling remain separate.
 
-Theme, typography, and export preferences are saved locally. Marked is pinned to version 15.0.12 and Highlight.js to 11.11.1.
+Theme, typography, format, print, and export preferences are saved locally. **Sequential downloads** is off on first use and its checked/unchecked choice is saved per page origin, so `search.brave.com` and `safe.search.brave.com` remember separate values. The release retains `@grant none`.
+
+When Markdown and HTML are both selected with sequential mode enabled, Markdown starts first. The exporter then waits for the user to click **Continue to next file** before starting HTML. It does not observe or infer that a native Save As dialog has closed. PDF remains on the existing sandboxed print-preview route. Marked is pinned to version 15.0.12 and Highlight.js to 11.11.1.
 
 ## Privacy and safety notes
 

@@ -43,6 +43,7 @@
 ### Core
 
 - **Multi-format export** — select Markdown (`.md`), HTML (`.html`), PDF, or combine them in one export action.
+- **Sequential downloads** — optional and off on first use; the choice is remembered separately on standard Brave Search and Safe Search. With Markdown and HTML selected, handle the first file and click **Continue to next file** before the next download starts.
 - **Two PDF profiles** — Reading keeps screen-scale type, light reader surfaces, available cited Sources, and captured shopping results. Print-friendly uses smaller print-scale type and hides Sources and shopping cards. Both open a sandboxed browser print preview for Save as PDF.
 - **Three capture methods** — Auto, API only, or Clipboard only.
 - **Custom conversation titles.**
@@ -76,7 +77,8 @@
 ### Compatibility and testing
 
 - **Search-to-Ask testing:** Before the v1.5.10 metadata bump, I tested standard Brave Search and Safe Search domains, including direct Ask, Back/Forward, an older sidebar conversation, and New Conversation. Answers and Sources matched where available, with no duplicate button.
-- **Automated v1.5.11 regressions:** 11/11 question-text/Markdown checks, 15/15 answer/Sources checks, and 6/6 shopping/diagnostics checks pass. Copy-label/version metadata and JavaScript syntax checks pass; the PDF-preview timeout lifecycle has a mocked regression.
+- **Automated regressions:** the v1.5.12 Firefox fixture verifies first-use-off sequential preference behavior and independent checked/unchecked persistence on both supported hosts, as well as default download order and the explicit Continue gate. It uses a locally fulfilled Ask-shaped page; it does not test native Save As or an installed userscript manager. The release retains `@grant none`.
+- **Existing offline coverage:** 11/11 question-text/Markdown checks, 15/15 answer/Sources checks, and 6/6 shopping/diagnostics checks pass. Copy-label/version metadata, JavaScript syntax, and the mocked PDF-preview timeout lifecycle pass.
 - **PDF layout checks:** Reading table pagination and Contents-padding tests pass in headless Firefox 153.5.0 ESR with A4/0.5in/background-on settings. The tests cover repeated headers and long-table continuation as well as the Reading-only Contents inset. Headless/offline checks do not certify every browser's native print dialog or userscript-manager combination. I tested the native Reading-PDF check passed in Firefox 150.0.3/Tampermonkey 5.5.0; this is one reported configuration, not an exhaustive matrix.
 - **Firefox clipboard handling** — observes the page's clipboard-write calls instead of trying to read the clipboard without a user gesture.
 - **Localized Copy-button detection** — recognizes the supplied Brave labels for 49 display-language entries (38 distinct fallback labels, including legacy aliases).
@@ -112,7 +114,7 @@ Install **Tampermonkey** (recommended) or **Violentmonkey**:
 1. Open an Ask conversation directly at [search.brave.com/ask](https://search.brave.com/ask) or [safe.search.brave.com/ask](https://safe.search.brave.com/ask), or start on either Brave Search page and use a search-result follow-up to enter Ask.
 2. Click the **💾 Export** button in the bottom-right. It may appear on the search page and remains available through the transition; no refresh is needed.
 3. Choose formats, PDF profile if needed, capture method, title, fonts, and print options.
-4. Click **Export selected formats**. If PDF is selected, use **Save as PDF** in the browser print dialog.
+4. Click **Export selected formats**. If PDF is selected, use **Save as PDF** in the browser print dialog. When **Sequential downloads** is on and both Markdown and HTML are selected, handle the first file and then click **Continue to next file**.
 
 ## 🛑 Notes
 
@@ -127,6 +129,7 @@ If the browser asks for clipboard access, choose **Allow** when you want to expo
 | Option | What it does |
 |---|---|
 | **Formats** | Select Markdown, HTML, PDF, or any combination. Markdown and HTML download as files; PDF opens the browser print preview. |
+| **Sequential downloads** | Off on first use; your choice is remembered separately on each Brave Search host. When Markdown and HTML are both selected, the first file starts, then **Continue to next file** starts the second. The option does not detect native Save As dialog closure. |
 | **PDF profile** | Choose Reading or Print-friendly for exporter-generated PDF. HTML print options do not affect these profiles. |
 | **Capture method** | Choose Auto, API only, or Clipboard only. Checking answers may change clipboard contents and take longer on long chats. |
 | **Include Sources when printing HTML** | Applies only to Ctrl+P from downloaded HTML; it does not change the screen view or direct PDF profiles. |
@@ -204,6 +207,7 @@ The exporter validates the sandboxed preview document before waiting for fonts a
 
 See [CHANGELOG.md](CHANGELOG.md) for public release history:
 
+- **v1.5.12** — remembers the optional Sequential downloads choice separately per Brave Search host, while retaining the explicit Continue gate and the `@grant none` release flow.
 - **v1.5.11** — preserves raw multiline question text; improves the PDF preview wait lifecycle and Reading layout while retaining long-table fragmentation and repeated headers.
 - **v1.5.10** — Search-to-Ask continuity across standard and Safe Search, with a version bump so managers can offer the update.
 - **v1.5.9** — visible-answer/Sources matching, combined export and PDF profiles, Safe Search, localized Copy labels, shopping results, and Markdown spacing.
