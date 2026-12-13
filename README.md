@@ -2,7 +2,7 @@
   <img width="430" alt="Ask Brave Chat Exporter main page" src="https://github.com/user-attachments/assets/e097cac0-8ac3-4c69-a400-dfc0c8f94bec" />
 </p>
 
-<h1 align="center">Ask Brave Chat Exporter - [Español ReadMe]([url](https://github.com/abdo2048/Ask-Brave-Chat-Exporter/blob/main/README.es-ES.md))</h1>
+<h1 align="center">Ask Brave Chat Exporter - [Español ReadMe](https://github.com/abdo2048/Ask-Brave-Chat-Exporter/blob/main/README.es-ES.md)</h1>
 
 <p align="center">Browser userscript that exports Ask Brave conversations to Markdown, standalone HTML, and print-to-PDF—with cited Sources and captured shopping results.<br />(((Built with AI tools)))</p>
 
