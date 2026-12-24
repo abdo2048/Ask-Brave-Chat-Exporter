@@ -14,8 +14,8 @@
 - **Version:** 1.5.13
 - **Status:** not published
 - **Branch:** `feature/opt-in-gm-download`
-- **SHA-256:** `288c1c86e85db6c7b366d75e4ee380f655dad8f75b10cb25ee82a30d950b6ab1`
-- **Change:** opt-in `GM_download` sequencing with manual fallback and ambiguous-result confirmation.
+- **SHA-256:** `18323af3a2b303dea3b0c35ba2e8f21e3317e8b3b55a72ca7071866024b7f2ff`
+- **Change:** opt-in `GM_download` sequencing with manual fallback and non-blocking ambiguous-result diagnostics.
 
 ## Current behavior
 

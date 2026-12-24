@@ -1431,7 +1431,7 @@ function abxSafeDiagnosticCount(value) {
     return Number.isFinite(number) && number >= 0 ? Math.min(1000000000, Math.floor(number)) : 0;
 }
 function abxEmptyDiagnosticCounts() {
-    return { questions: 0, visibleAnswers: 0, matches: 0, citations: 0, shoppingBlocks: 0, shoppingItems: 0 };
+    return { questions: 0, visibleAnswers: 0, matches: 0, citations: 0, shoppingBlocks: 0, shoppingItems: 0, cancelledDownloads: 0, unconfirmedDownloads: 0 };
 }
 function abxBeginExportDiagnostics(settings) {
     const picked = settings && typeof settings === 'object' ? settings : {};
@@ -1503,7 +1503,9 @@ function abxBuildDiagnosticsReport(selection) {
                 matches: abxSafeDiagnosticCount(storedCounts.matches),
                 citations: abxSafeDiagnosticCount(storedCounts.citations),
                 shoppingBlocks: abxSafeDiagnosticCount(storedCounts.shoppingBlocks),
-                shoppingItems: abxSafeDiagnosticCount(storedCounts.shoppingItems)
+                shoppingItems: abxSafeDiagnosticCount(storedCounts.shoppingItems),
+                cancelledDownloads: abxSafeDiagnosticCount(storedCounts.cancelledDownloads),
+                unconfirmedDownloads: abxSafeDiagnosticCount(storedCounts.unconfirmedDownloads)
             }
         }
     };
@@ -1735,7 +1737,7 @@ function showExportDialog() {
                 <input type="checkbox" id="sequential-downloads" ${loadSequentialDownloads() ? 'checked' : ''}>
                 <span id="sequential-download-label">Wait for each Save As dialog</span>
             </label>
-            <p id="sequential-download-help" class="export-dialog-hint">Off by default. With Tampermonkey Browser API or Violentmonkey on Chromium, each Save As dialog starts after the previous download completes. Other managers/browsers use the Continue to next file popup because they cannot reliably detect when a native Save As dialog closes. When disabled, downloads use the stable native behavior and may open together. PDF keeps its print-preview flow.</p>
+            <p id="sequential-download-help" class="export-dialog-hint">Off by default. With Tampermonkey Browser API or Violentmonkey on Chromium, each Save As dialog starts after the previous download completes. Other managers/browsers use the Continue to next file popup because they cannot reliably detect when a native Save As dialog closes. When disabled, downloads use native browser behavior and may open together or be queued by the browser. PDF keeps its print-preview flow.</p>
         </div>
 
         <details id="capture-method-block" class="export-dialog-field" aria-labelledby="capture-method-label" aria-describedby="capture-method-help capture-method-note">
@@ -2128,21 +2130,10 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
         let previousDownloadFilename = null;
         let cancelledDownloads = 0;
         let ambiguousDownloads = 0;
-        let stopRequested = false;
-        const handleDownloadResult = async (filename, downloadResult) => {
+        const handleDownloadResult = downloadResult => {
             if (!downloadResult) return;
-            if (downloadResult.cancelled) {
-                cancelledDownloads += 1;
-                return;
-            }
-            if (downloadResult.ambiguous) {
-                const proceed = await abxConfirmAmbiguousDownload(filename, downloadResult.reason);
-                if (!proceed) {
-                    stopRequested = true;
-                    return;
-                }
-                ambiguousDownloads += 1;
-            }
+            if (downloadResult.cancelled) cancelledDownloads += 1;
+            else if (downloadResult.ambiguous) ambiguousDownloads += 1;
         };
         if (exportMd) {
             failureCategory = 'markdown-export';
@@ -2151,9 +2142,9 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             const mdFilename = sanitizeFilename(title) + '.md';
             previousDownloadFilename = mdFilename;
             const downloadResult = await downloadFile(md, mdFilename, 'text/markdown', automaticSequentialDownloads);
-            await handleDownloadResult(mdFilename, downloadResult);
+            handleDownloadResult(downloadResult);
         }
-        if (exportHtml && !stopRequested) {
+        if (exportHtml) {
             failureCategory = 'html-export';
             updateOverlay('Generating HTML...');
             const html = generateHTML(title, conversation, usedMode, sourcesInPrint, { chatUrl: chatUrl, shoppingInPrint: shoppingInPrint });
@@ -2163,11 +2154,11 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
                     await abxWaitForNextDownload(previousDownloadFilename, htmlFilename);
                 }
                 const downloadResult = await downloadFile(html, htmlFilename, 'text/html', automaticSequentialDownloads);
-                await handleDownloadResult(htmlFilename, downloadResult);
+                handleDownloadResult(downloadResult);
                 previousDownloadFilename = htmlFilename;
             }
         }
-        if (pdfMode && !stopRequested) {
+        if (pdfMode) {
             failureCategory = 'pdf-preview';
             updateOverlay(pdfMode === 'reading' ? 'Preparing reading PDF preview...' : 'Preparing print PDF preview...');
             const pdfHTML = generateHTML(title, conversation, usedMode, sourcesInPrint, { pdfMode: pdfMode, chatUrl: chatUrl });
@@ -2175,17 +2166,12 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             await printHTMLInPopup(printWindow, pdfHTML);
         }
 
+        diagnosticAttempt.counts.cancelledDownloads = cancelledDownloads;
+        diagnosticAttempt.counts.unconfirmedDownloads = ambiguousDownloads;
         let completionMessage;
-        if (stopRequested) {
-            if (printWindow && !printWindow.closed) printWindow.close();
-            completionMessage = 'Export stopped.';
-        } else if (pdfMode) {
+        if (pdfMode) {
             completionMessage = 'Print dialog ready.';
-        } else if (cancelledDownloads) {
-            completionMessage = 'Export finished with ' + cancelledDownloads + ' download' + (cancelledDownloads === 1 ? '' : 's') + ' cancelled.';
-        } else if (ambiguousDownloads) {
-            completionMessage = 'Export finished with ' + ambiguousDownloads + ' download' + (ambiguousDownloads === 1 ? '' : 's') + ' cancelled or not confirmed.';
-        } else if (manualSequentialDownloads) {
+        } else if (cancelledDownloads || ambiguousDownloads || manualSequentialDownloads) {
             completionMessage = 'Export actions finished. Check your browser downloads.';
         } else {
             completionMessage = 'Export complete! ✓';
@@ -4248,74 +4234,6 @@ function abxWaitForNextDownload(completedFilename, nextFilename) {
         backdrop.appendChild(dialog);
         document.body.appendChild(backdrop);
         button.focus();
-    });
-}
-
-function abxConfirmAmbiguousDownload(filename, reason) {
-    hideOverlay();
-    return new Promise(resolve => {
-        let settled = false;
-        const finish = proceed => {
-            if (settled) return;
-            settled = true;
-            document.removeEventListener('keydown', onKeyDown, true);
-            backdrop.remove();
-            showOverlay();
-            resolve(proceed);
-        };
-        const onKeyDown = event => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                finish(false);
-            }
-        };
-        const backdrop = document.createElement('div');
-        backdrop.id = 'abx-ambiguous-download-overlay';
-        backdrop.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.82);box-sizing:border-box;';
-
-        const dialog = document.createElement('section');
-        dialog.setAttribute('role', 'dialog');
-        dialog.setAttribute('aria-modal', 'true');
-        dialog.setAttribute('aria-labelledby', 'abx-ambiguous-download-title');
-        dialog.setAttribute('aria-describedby', 'abx-ambiguous-download-help');
-        dialog.style.cssText = 'width:min(480px,100%);padding:24px;border-radius:12px;background:#fff;color:#0f172a;box-shadow:0 12px 36px rgba(0,0,0,0.4);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;box-sizing:border-box;';
-
-        const heading = document.createElement('h2');
-        heading.id = 'abx-ambiguous-download-title';
-        heading.textContent = 'Download not confirmed';
-        heading.style.cssText = 'margin:0 0 12px;font-size:20px;line-height:1.25;color:inherit;';
-
-        const message = document.createElement('p');
-        message.id = 'abx-ambiguous-download-help';
-        message.textContent = 'The userscript manager reported that ' + String(filename) + ' was cancelled or could not be started. Check your browser downloads. Continue with the next export action?';
-        message.style.cssText = 'margin:0 0 12px;overflow-wrap:anywhere;';
-
-        const detail = document.createElement('p');
-        detail.textContent = 'Manager report: ' + (reason || 'not_succeeded');
-        detail.style.cssText = 'margin:0 0 18px;color:#475569;font-size:13px;overflow-wrap:anywhere;';
-
-        const actions = document.createElement('div');
-        actions.style.cssText = 'display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;';
-        const stop = document.createElement('button');
-        stop.type = 'button';
-        stop.textContent = 'Stop export';
-        stop.style.cssText = 'min-height:44px;padding:10px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:600 14px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;';
-        stop.addEventListener('click', () => finish(false), { once: true });
-        const proceed = document.createElement('button');
-        proceed.type = 'button';
-        proceed.textContent = 'Continue export';
-        proceed.style.cssText = 'min-height:44px;padding:10px 16px;border:0;border-radius:8px;background:#4f46e5;color:#fff;font:600 14px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;';
-        proceed.addEventListener('click', () => finish(true), { once: true });
-        actions.appendChild(stop);
-        actions.appendChild(proceed);
-        dialog.appendChild(heading);
-        dialog.appendChild(message);
-        dialog.appendChild(detail);
-        dialog.appendChild(actions);
-        backdrop.appendChild(dialog);
-        document.addEventListener('keydown', onKeyDown, true);
-        document.body.appendChild(backdrop);
-        proceed.focus();
     });
 }
 

@@ -98,7 +98,7 @@ const tmChrome = makeSandbox({ scriptHandler: 'Tampermonkey', downloadMode: 'bro
 const tmChromeAmbiguous = tmChrome.sandbox.downloadFile('skip', 'skip.md', 'text/markdown', true);
 tmChrome.calls[0].onerror({ error: 'not_succeeded' });
 const ambiguousResult = await tmChromeAmbiguous;
-assert.equal(ambiguousResult.ambiguous, true, 'bare Tampermonkey Chrome not_succeeded requires user confirmation');
+assert.equal(ambiguousResult.ambiguous, true, 'bare Tampermonkey Chrome not_succeeded is recorded as ambiguous');
 assert.equal(ambiguousResult.cancelled, undefined, 'ambiguous result is not reported as confirmed cancellation');
 
 const tmChromeFailure = tmChrome.sandbox.downloadFile('fail', 'fail.md', 'text/markdown', true);
@@ -117,6 +117,7 @@ await assert.rejects(vmChromeFailure, /not_succeeded/, 'Violentmonkey bare not_s
 
 assert.ok(source.includes('manualSequentialDownloads && previousDownloadFilename'), 'manual fallback is wired into export flow');
 assert.ok(source.includes('await abxWaitForNextDownload(previousDownloadFilename, htmlFilename)'), 'manual fallback calls continuation popup');
-assert.ok(source.includes('await abxConfirmAmbiguousDownload(filename, downloadResult.reason)'), 'ambiguous result asks the user before continuing');
+assert.ok(!source.includes('function abxConfirmAmbiguousDownload'), 'ambiguous results do not open a blocking popup');
+assert.ok(source.includes("diagnosticAttempt.counts.unconfirmedDownloads = ambiguousDownloads"), 'ambiguous results are recorded in diagnostics');
 assert.ok(source.includes('@updateURL'), 'stable artifact retains its update URL');
-console.log('PASS capability matrix, Blob URL workaround, cleanup, ambiguity prompt wiring, detailed failures, other managers, and fallback wiring');
+console.log('PASS capability matrix, Blob URL workaround, cleanup, ambiguity diagnostics, detailed failures, other managers, and fallback wiring');

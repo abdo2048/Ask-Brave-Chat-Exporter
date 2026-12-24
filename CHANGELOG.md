@@ -6,8 +6,8 @@ Public release history.
 
 - **Opt-in automatic sequential downloads.** When supported, selected Markdown and HTML files use `GM_download` callbacks so the next Save As dialog starts after the previous download finishes. The option remains off by default and is remembered per Brave origin.
 - **Manual fallback preserved.** Violentmonkey/Firefox and native download modes keep the explicit Continue to next file step because they do not expose reliable native Save As completion detection.
-- **Ambiguous download handling.** A bare Tampermonkey/Chromium `not_succeeded` result asks whether to continue or stop instead of being treated as confirmed cancellation. Detailed failures remain fatal.
-- **Clearer completion copy.** Manual fallback reports that export actions finished and asks the user to check browser downloads; it does not claim native download completion.
+- **Ambiguous download handling.** A bare Tampermonkey/Chromium `not_succeeded` result is non-blocking and recorded in diagnostics; it is not treated as confirmed cancellation. Detailed failures remain fatal.
+- **Clearer completion copy.** Cancelled, unconfirmed, and manual-fallback exports report that export actions finished and ask the user to check browser downloads; they do not claim native download completion.
 
 ## v1.5.12
 
