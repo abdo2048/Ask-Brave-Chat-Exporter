@@ -1,0 +1,10 @@
+{
+  "name": "ask-brave-chat-exporter",
+  "version": "1.5.12",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tools/run-node-tests.mjs",
+    "check": "node --check Ask-Brave-Chat-Exporter.js && node tools/verify-release.mjs"
+  }
+}

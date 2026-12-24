@@ -43,7 +43,7 @@ When Markdown and HTML are both selected with sequential mode enabled, Markdown 
 - Captured response data stays in the current page session; the script does not send it to a separate service.
 - Shopping data comes from Brave's existing page responses. Retailer pages are not contacted for price verification.
 - Standalone downloaded HTML is **not sanitized**. Treat it as untrusted when the conversation content is untrusted. The sandboxed PDF preview's Content Security Policy does not protect a separately downloaded HTML file.
-- Greasemonkey is unsupported. Tampermonkey and Violentmonkey are intended targets; browser/manager/version combinations are not all independently certified. Before the v1.5.10 metadata bump, the owner reported testing Search-to-Ask on both supported hosts. The owner also reports that the v1.5.11 Reading table/Contents check passed in Firefox 150.0.3/Tampermonkey 5.5.0; this is one configuration, not a complete browser/manager matrix.
+- Greasemonkey is unsupported. Tampermonkey and Violentmonkey are intended targets; browser/manager/version combinations are not all independently certified. Manual verification before the v1.5.10 metadata bump covered Search-to-Ask on both supported hosts. A native Reading table/Contents check was also reported in Firefox 150.0.3/Tampermonkey 5.5.0; this is one configuration, not a complete browser/manager matrix.
 - PDF appearance, text selection, and print colors can vary with browser versions and print-dialog settings.
 
 ## Declared script dependencies
