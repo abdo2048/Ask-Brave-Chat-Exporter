@@ -236,7 +236,7 @@ Leyenda de estado: ✅ **Hecho** · 🚧 **En curso** · 📋 **Planeado** · �
 
 - ✅ **Sección de Fuentes** — publicada en la v1.5.2; cada respuesta incluye una lista numerada de Fuentes en Markdown y HTML.
 - ✅ **Resultados de compras de Brave** — incluidos en la v1.5.9. Las tarjetas de resultados estáticas permanecen en las posiciones de respuesta en Markdown, HTML y PDF Reading. Los precios pueden estar en caché; los minoristas no se scrapean ni se abren.
-- ✅ **Opciones de exportación configurables** — parcialmente publicadas. Las opciones actuales incluyen tres métodos de captura, controles deslizantes de tamaño de fuente y ajustes de impresión HTML. Pendiente: alternador de Resources (`none` / `cited` / `all`), longitud del título y un panel de opciones consolidado.
+- ✅ **Opciones de exportación configurables** — parcialmente publicadas. Las opciones actuales incluyen tres métodos de captura, controles deslizantes de tamaño de fuente y ajustes de impresión HTML. Pendiente: longitud del título, plantillas de nombres de archivo y un panel de opciones consolidado.
 - 📋 **Exportación masiva por sesión** — planeado: exportar conversaciones cuyo estado se capturó durante la sesión actual.
 - 📋 **Exportación masiva de toda la barra lateral** — planeado; requiere ingeniería inversa de la fuente de datos de la barra lateral y la cadena de firma.
 - ⏸️ **Conversor Markdown a HTML** — aplazado como utilidad separada; solo podría incluir información presente en el Markdown proporcionado.
