@@ -48,6 +48,7 @@ Every change must preserve these rules unless a superseding decision is recorded
 - When disabled, preserve native browser download behavior.
 - Automatic sequencing may be used only where the manager/browser combination provides reliable completion semantics.
 - Use the explicit Continue fallback where automatic sequencing is unsupported.
+- Treat bare Tampermonkey/Chromium `not_succeeded` as ambiguous and ask the user whether to continue or stop; do not report it as confirmed cancellation.
 - Do not infer native Save As closure from arbitrary delays.
 - Cancelling one file may skip that file and continue; genuine failures must remain visible.
 

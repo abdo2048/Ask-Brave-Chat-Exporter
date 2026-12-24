@@ -20,6 +20,7 @@ npm run check
 | `test_question_text.mjs` | Raw multiline questions, UI-control removal, clone safety, matching normalization |
 | `test_visible_answers.mjs` | Visible/regenerated answer selection and unambiguous Sources attachment |
 | `test_shopping_diagnostics.mjs` | Passive shopping capture, signed association, rendering, diagnostics privacy |
+| `test_auto_sequential.mjs` | `GM_download` capability matrix, Blob URL cleanup, cancellation, ambiguity, failures, fallback wiring |
 | `test_pdf_preview_timeout.mjs` | Preview timeout lifecycle while a native print dialog is open |
 
 These tests use synthetic state. They do not prove live Brave capture, installed-manager behavior, or native dialogs.

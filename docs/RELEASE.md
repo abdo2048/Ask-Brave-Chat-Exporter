@@ -40,6 +40,7 @@ The runtime body after the metadata block must be byte-identical to the GitHub a
 - GitHub uses `marked@15.0.12` from jsDelivr.
 - GreasyFork uses its hosted Marked script because external dependency forms used by GitHub are not accepted there.
 - Both currently resolve to Marked 15.0.12.
+- The 1.5.13 candidate adds `GM_download` and `GM_info`; both publication variants must declare the same runtime grants.
 - Do not replace one platform's dependency form with the other's.
 
 ## Release checklist

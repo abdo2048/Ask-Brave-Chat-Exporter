@@ -14,6 +14,10 @@ Exact browser/manager/version combinations are not all independently certified.
 
 Version 1.5.12 uses `@grant none` and native browser downloads. Sequential mode uses the explicit **Continue to next file** gate.
 
+## 1.5.13 release candidate
+
+The candidate adds `@grant GM_download` and `@grant GM_info`. Automatic sequencing is opt-in and default off. Native downloads remain the default path when the option is disabled.
+
 ## Automatic-sequencing development evidence
 
 The opt-in `GM_download` implementation has been manually reported as follows:
@@ -24,6 +28,8 @@ The opt-in `GM_download` implementation has been manually reported as follows:
 | Tampermonkey | Firefox 150 | Automatic sequencing and cancellation work |
 | Violentmonkey 2.50.0 | Chrome 159 | Automatic sequencing and cancellation work |
 | Violentmonkey 2.50.7 | Firefox 150 | Automatic sequencing unavailable; manual fallback works |
+
+A bare Tampermonkey/Chromium `not_succeeded` result is ambiguous. The release candidate asks the user whether to continue or stop; it does not report the result as confirmed cancellation.
 
 These results apply to the experimental implementation and are not a claim that the current 1.5.12 release contains automatic sequencing.
 

@@ -43,7 +43,7 @@
 ### Funciones principales
 
 - **Exportación multiformato** — selecciona Markdown (`.md`), HTML (`.html`), PDF, o combínalos en una sola acción de exportación.
-- **Descargas secuenciales** — opcionales y desactivadas en el primer uso; la elección se recuerda por separado en Brave Search estándar y Safe Search. Con Markdown y HTML seleccionados, procesa el primer archivo y haz clic en **Continue to next file** antes de que comience la siguiente descarga.
+- **Descargas secuenciales** — opcionales y desactivadas en el primer uso; la elección se recuerda por separado en Brave Search estándar y Safe Search. Cuando el entorno lo admite, las descargas Markdown y HTML usan callbacks de `GM_download` para que cada diálogo Save As comience después de que termine la descarga anterior. Las combinaciones no compatibles usan la alternativa explícita **Continue to next file**. PDF mantiene su flujo de vista previa de impresión.
 - **Dos perfiles de PDF** — **Reading** mantiene tipografía a escala de pantalla, superficies claras de lector, Fuentes citadas disponibles y resultados de compras capturados. **Print-friendly** usa tipografía más pequeña a escala de impresión y oculta las Fuentes y las tarjetas de compras. Ambos abren una vista previa de impresión del navegador en sandbox para **Save as PDF**.
 - **Tres métodos de captura** — **Auto**, **API only** o **Clipboard only**.
 - **Títulos de conversación personalizados.**
@@ -77,7 +77,7 @@
 ### Compatibilidad y pruebas
 
 - **Pruebas de Search-to-Ask:** antes del incremento de metadatos de la v1.5.10, probé los dominios Brave Search estándar y Safe Search, incluidos Ask directo, Atrás/Adelante, una conversación antigua de la barra lateral y Nueva conversación. Las respuestas y las Fuentes coincidieron cuando estaban disponibles, sin botón duplicado.
-- **Regresiones automatizadas:** el fixture de Firefox de la v1.5.12 verifica el comportamiento de la preferencia secuencial desactivada en el primer uso y la persistencia independiente de marcado/desmarcado en ambos hosts compatibles, así como el orden de descarga predeterminado y la condición explícita Continue. Usa una página local con forma de Ask; no prueba el Save As nativo ni un gestor de userscripts instalado. La versión mantiene `@grant none`.
+- **Regresiones automatizadas:** la suite sin conexión cubre la preferencia secuencial desactivada en el primer uso, la persistencia independiente en ambos hosts, el orden de descarga predeterminado, la condición explícita Continue, la matriz de capacidades de `GM_download`, la limpieza de Blob URL, la clasificación de cancelaciones, los resultados ambiguos de Tampermonkey/Chromium, los fallos detallados y la conexión de la alternativa. Usa estado sintético y no prueba el Save As nativo ni un gestor de userscripts instalado.
 - **Cobertura offline existente:** pasan 11/11 comprobaciones de texto de pregunta/Markdown, 15/15 de respuesta/Fuentes y 6/6 de compras/diagnóstico. Pasan las comprobaciones de metadatos de etiqueta de copiado/versión, sintaxis JavaScript y el ciclo de vida simulado del timeout de la vista previa de PDF.
 - **Comprobaciones de diseño PDF:** las pruebas de paginación de tablas de Reading y de relleno de Contents pasan en Firefox 153.5.0 ESR headless con ajustes A4/0.5in/background-on. Las pruebas cubren encabezados repetidos y continuación de tablas largas, así como el recuadro de Contents exclusivo de Reading. Las comprobaciones headless/offline no certifican todos los diálogos de impresión nativos ni todas las combinaciones de navegador/gestor de userscripts. La comprobación nativa del PDF Reading pasó en Firefox 150.0.3/Tampermonkey 5.5.0; esta es una configuración reportada, no una matriz exhaustiva.
 - **Manejo del portapapeles en Firefox** — observa las llamadas clipboard-write de la página en lugar de intentar leer el portapapeles sin un gesto del usuario.
@@ -114,7 +114,7 @@ Instala **Tampermonkey** (recomendado) o **Violentmonkey**:
 1. Abre una conversación de Ask directamente en [search.brave.com/ask](https://search.brave.com/ask) o [safe.search.brave.com/ask](https://safe.search.brave.com/ask), o empieza en cualquiera de las páginas de Brave Search y usa una consulta de seguimiento desde un resultado de búsqueda para entrar en Ask.
 2. Haz clic en el botón **💾 Export** en la esquina inferior derecha. Puede aparecer en la página de búsqueda y permanece disponible durante la transición; no se necesita recargar.
 3. Elige formatos, perfil de PDF si es necesario, método de captura, título, fuentes y opciones de impresión.
-4. Haz clic en **Export selected formats**. Si se selecciona PDF, usa **Save as PDF** en el diálogo de impresión del navegador. Cuando **Sequential downloads** esté activado y se hayan seleccionado Markdown y HTML, procesa el primer archivo y luego haz clic en **Continue to next file**.
+4. Haz clic en **Export selected formats**. Si se selecciona PDF, usa **Save as PDF** en el diálogo de impresión del navegador. Cuando **Sequential downloads** esté activado, los entornos compatibles inician cada archivo después de que termine la descarga anterior; otros entornos muestran **Continue to next file** entre archivos.
 
 ## 🛑 Notas
 
@@ -129,7 +129,7 @@ Si el navegador solicita acceso al portapapeles, elige **Allow** cuando quieras 
 | Opción | Qué hace |
 |---|---|
 | **Formats** | Selecciona Markdown, HTML, PDF o cualquier combinación. Markdown y HTML se descargan como archivos; PDF abre la vista previa de impresión del navegador. |
-| **Sequential downloads** | Desactivado en el primer uso; tu elección se recuerda por separado en cada host de Brave Search. Cuando Markdown y HTML están ambos seleccionados, comienza el primer archivo y luego **Continue to next file** inicia el segundo. La opción no detecta el cierre del diálogo nativo Save As. |
+| **Sequential downloads** | Desactivado en el primer uso; tu elección se recuerda por separado en cada host de Brave Search. Cuando el entorno lo admite, `GM_download` inicia el siguiente archivo después de que termina la descarga anterior. Las combinaciones no compatibles muestran **Continue to next file**. La opción no detecta el cierre del diálogo nativo Save As en Firefox/Violentmonkey. |
 | **PDF profile** | Elige **Reading** o **Print-friendly** para el PDF generado por el exportador. Las opciones de impresión HTML no afectan a estos perfiles. |
 | **Capture method** | Elige **Auto**, **API only** o **Clipboard only**. Comprobar las respuestas puede cambiar el contenido del portapapeles y tardar más en chats largos. |
 | **Include Sources when printing HTML** | Se aplica solo a Ctrl+P desde el HTML descargado; no cambia la vista en pantalla ni los perfiles de PDF directos. |

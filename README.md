@@ -45,7 +45,7 @@
 ### Core
 
 - **Multi-format export** — select Markdown (`.md`), HTML (`.html`), PDF, or combine them in one export action.
-- **Sequential downloads** — optional and off on first use; the choice is remembered separately on standard Brave Search and Safe Search. With Markdown and HTML selected, handle the first file and click **Continue to next file** before the next download starts.
+- **Sequential downloads** — optional and off on first use; the choice is remembered separately on standard Brave Search and Safe Search. When supported, Markdown and HTML downloads use `GM_download` callbacks so each Save As dialog starts after the previous download finishes. Unsupported manager/browser combinations use the explicit **Continue to next file** fallback. PDF keeps its print-preview flow.
 - **Two PDF profiles** — Reading keeps screen-scale type, light reader surfaces, available cited Sources, and captured shopping results. Print-friendly uses smaller print-scale type and hides Sources and shopping cards. Both open a sandboxed browser print preview for Save as PDF.
 - **Three capture methods** — Auto, API only, or Clipboard only.
 - **Custom export titles.**
@@ -79,7 +79,7 @@
 ### Compatibility and testing
 
 - **Search-to-Ask testing:** Manual verification reported before the v1.5.10 metadata bump covered standard Brave Search and Safe Search, including direct Ask, Back/Forward, an older sidebar conversation, and New Conversation. Answers and Sources matched where available, with no duplicate button.
-- **Automated regressions:** the v1.5.12 Firefox fixture verifies first-use-off sequential preference behavior and independent checked/unchecked persistence on both supported hosts, as well as default download order and the explicit Continue gate. It uses a locally fulfilled Ask-shaped page; it does not test native Save As or an installed userscript manager. The release retains `@grant none`.
+- **Automated regressions:** the offline suite covers first-use-off sequential preference behavior and independent checked/unchecked persistence on both supported hosts, default download order, the explicit Continue gate, the `GM_download` capability matrix, Blob URL cleanup, cancellation classification, ambiguous Tampermonkey/Chromium results, detailed failures, and fallback wiring. It uses synthetic state and does not test native Save As or an installed userscript manager.
 - **Existing offline coverage:** 11/11 question-text/Markdown checks, 15/15 answer/Sources checks, and 6/6 shopping/diagnostics checks pass. Copy-label/version metadata, JavaScript syntax, and the mocked PDF-preview timeout lifecycle pass.
 - **PDF layout checks:** Reading table pagination and Contents-padding tests pass in headless Firefox 153.5.0 ESR with A4/0.5in/background-on settings. The tests cover repeated headers and long-table continuation as well as the Reading-only Contents inset. Headless/offline checks do not certify every browser's native print dialog or userscript-manager combination. Manual verification reported a native Reading-PDF pass in Firefox 150.0.3/Tampermonkey 5.5.0; this is one reported configuration, not an exhaustive matrix.
 - **Firefox clipboard handling** — observes the page's clipboard-write calls instead of trying to read the clipboard without a user gesture.
@@ -116,7 +116,7 @@ Install **Tampermonkey** (recommended) or **Violentmonkey**:
 1. Open an Ask conversation directly at [search.brave.com/ask](https://search.brave.com/ask) or [safe.search.brave.com/ask](https://safe.search.brave.com/ask), or start on either Brave Search page and use a search-result follow-up to enter Ask.
 2. Click the **💾 Export** button in the bottom-right. It may appear on the search page and remains available through the transition; no refresh is needed.
 3. Choose formats, PDF profile if needed, capture method, export title, fonts, and print options.
-4. Click **Export selected formats**. If PDF is selected, use **Save as PDF** in the browser print dialog. When **Sequential downloads** is on and both Markdown and HTML are selected, handle the first file and then click **Continue to next file**.
+4. Click **Export selected formats**. If PDF is selected, use **Save as PDF** in the browser print dialog. When **Sequential downloads** is on, supported environments start each file after the previous download finishes; other environments show **Continue to next file** between files.
 
 ## 🛑 Notes
 
