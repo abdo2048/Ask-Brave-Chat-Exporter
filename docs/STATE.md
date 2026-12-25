@@ -1,6 +1,6 @@
 # Project State
 
-## Current release
+## Current published release
 
 - **Version:** 1.5.12
 - **GitHub release:** published 2026-12-12
@@ -9,6 +9,14 @@
 - **GreasyFork:** script 561042, version 1.5.12
 - **Runtime body parity:** GitHub and GreasyFork bodies are identical after removing platform-specific metadata headers.
 
+## Release candidate
+
+- **Version:** 1.5.13
+- **Status:** not published
+- **Branch:** `feature/opt-in-gm-download`
+- **SHA-256:** `18323af3a2b303dea3b0c35ba2e8f21e3317e8b3b55a72ca7071866024b7f2ff`
+- **Change:** opt-in `GM_download` sequencing with manual fallback and non-blocking ambiguous-result diagnostics.
+
 ## Current behavior
 
 - Passive capture on `search.brave.com` and `safe.search.brave.com`.
@@ -16,22 +24,22 @@
 - Cited Sources are included only when the visible answer match is unambiguous.
 - Shopping results are captured separately and rendered at matching answer positions.
 - Sequential downloads are opt-in, default off, and persisted independently per Brave origin.
-- The current release uses `@grant none` and the explicit **Continue to next file** gate.
+- Version 1.5.12 uses `@grant none` and the explicit **Continue to next file** gate.
+- The 1.5.13 release candidate uses `GM_download` when the selected manager/browser supports reliable automatic sequencing; unsupported combinations retain the manual gate.
 
 ## Development status
 
-Repository consolidation is in progress. The public repository is becoming the sole development and product source of truth.
+Repository consolidation is complete. The public repository is the development and product source of truth.
 
-No userscript behavior has changed in the consolidation stage.
+The 1.5.13 release candidate adds opt-in automatic sequencing without changing the default native download path.
 
 ## Approved next work
 
-1. Integrate opt-in `GM_download` sequencing into the single published script.
-2. Preserve native behavior when sequencing is disabled and manual fallback where automatic sequencing is unsupported.
-3. Add configurable export-title length.
-4. Add filename templates using `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`.
-5. Reorganize the export dialog without changing existing behavior.
-6. Build the Markdown-to-HTML converter as a separate project.
+1. Manually verify the 1.5.13 release candidate in Tampermonkey and Violentmonkey on Chrome and Firefox.
+2. Add configurable export-title length.
+3. Add filename templates using `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`.
+4. Reorganize the export dialog without changing existing behavior.
+5. Build the Markdown-to-HTML converter as a separate project.
 
 ## Deferred
 
@@ -42,4 +50,4 @@ No userscript behavior has changed in the consolidation stage.
 
 ## Verification baseline
 
-The v1.5.12 script passes the offline Node regressions in `tests/`. Browser/print tests require additional local setup described in `docs/TESTING.md`.
+The 1.5.13 release candidate passes the offline Node regressions in `tests/`, including the automatic-sequencing capability matrix, Blob URL cleanup, ambiguity handling, detailed failures, and fallback wiring. Browser/print tests require additional local setup described in `docs/TESTING.md`.

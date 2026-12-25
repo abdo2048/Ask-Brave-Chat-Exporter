@@ -687,7 +687,7 @@ const reportText = ctx.abxBuildDiagnosticsReport({
 const report = JSON.parse(reportText);
 assert.deepEqual(Object.keys(report), ['scriptVersion', 'selectedMode', 'selectedFormats', 'selectedPdfProfile', 'lastAttempt']);
 assert.deepEqual(Object.keys(report.lastAttempt), ['mode', 'formats', 'pdfProfile', 'failureCategory', 'elapsedMs', 'counts']);
-assert.deepEqual(Object.keys(report.lastAttempt.counts), ['questions', 'visibleAnswers', 'matches', 'citations', 'shoppingBlocks', 'shoppingItems']);
+assert.deepEqual(Object.keys(report.lastAttempt.counts), ['questions', 'visibleAnswers', 'matches', 'citations', 'shoppingBlocks', 'shoppingItems', 'cancelledDownloads', 'unconfirmedDownloads']);
 assert.equal(report.selectedMode, 'clipboard');
 assert.equal(report.lastAttempt.mode, 'api');
 assert.equal(report.lastAttempt.failureCategory, 'none');

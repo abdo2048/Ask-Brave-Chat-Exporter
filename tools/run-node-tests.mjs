@@ -10,6 +10,7 @@ const tests = [
   'test_question_text.mjs',
   'test_visible_answers.mjs',
   'test_shopping_diagnostics.mjs',
+  'test_auto_sequential.mjs',
   'test_pdf_preview_timeout.mjs',
 ];
 

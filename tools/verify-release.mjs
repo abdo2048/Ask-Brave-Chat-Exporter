@@ -28,6 +28,8 @@ assert.deepEqual(matches, [
 ], 'only the two approved Brave hosts are matched');
 
 const requires = Array.from(metadata[1].matchAll(/^\/\/ @require\s+(.+)$/gm), match => match[1].trim());
+const grants = Array.from(metadata[1].matchAll(/^\/\/ @grant\s+(.+)$/gm), match => match[1].trim());
+assert.deepEqual(grants, ['GM_download', 'GM_info'], 'runtime grants match the sequential-download implementation');
 assert.ok(requires.includes('https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js'), 'GitHub Marked dependency is pinned');
 assert.ok(requires.includes('https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js'), 'Highlight.js dependency is pinned');
 assert.ok(!/EXPERIMENTAL/i.test(meta('name') || ''), 'stable artifact is not labelled experimental');
