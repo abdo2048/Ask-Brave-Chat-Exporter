@@ -1,9 +1,7 @@
 // ==UserScript==
-// @name         Ask Brave Chat Exporter
+// @name         Ask Brave Chat Exporter — PAGE CONTEXT DIAGNOSTIC
 // @namespace    http://tampermonkey.net/
-// @updateURL    https://raw.githubusercontent.com/abdo2048/Ask-Brave-Chat-Exporter/main/Ask-Brave-Chat-Exporter.js
-// @downloadURL  https://raw.githubusercontent.com/abdo2048/Ask-Brave-Chat-Exporter/main/Ask-Brave-Chat-Exporter.js
-// @version      1.5.13
+// @version      1.5.13-DIAG
 // @description  Export Ask Brave conversations to Markdown, HTML, and PDF with Sources, captured shopping results, and saved settings
 // @author       abdo2048
 // @match        https://search.brave.com/*
