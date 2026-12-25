@@ -19,6 +19,15 @@
 'use strict';
 
 // Shared DOM marker: readable from the page console even in an isolated world.
+var __abxContextDiagnosticPending = null;
+document.addEventListener('readystatechange', function () {
+    try {
+        var root = document.documentElement;
+        if (root && __abxContextDiagnosticPending) {
+            root.setAttribute('data-abx-context-diagnostic', JSON.stringify(__abxContextDiagnosticPending));
+        }
+    } catch (e) {}
+});
 function __abxPublishContextDiagnostic(stage, extra) {
     try {
         var info = typeof GM_info !== 'undefined' ? GM_info : {};
@@ -33,6 +42,7 @@ function __abxPublishContextDiagnostic(stage, extra) {
             localXHRType: typeof window.XMLHttpRequest,
             timestamp: Date.now()
         }, extra || {});
+        __abxContextDiagnosticPending = report;
         var root = document.documentElement;
         if (root) root.setAttribute('data-abx-context-diagnostic', JSON.stringify(report));
         console.info('[ABX context diagnostic]', report);
