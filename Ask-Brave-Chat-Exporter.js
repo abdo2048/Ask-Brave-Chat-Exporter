@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Ask Brave Chat Exporter — PAGE CONTEXT DIAGNOSTIC
+// @name         Ask Brave Chat Exporter - CONTEXT DIAGNOSTIC
 // @namespace    http://tampermonkey.net/
-// @version      1.5.13-DIAG
+// @version      1.5.13.82
 // @description  Export Ask Brave conversations to Markdown, HTML, and PDF with Sources, captured shopping results, and saved settings
 // @author       abdo2048
 // @match        https://search.brave.com/*
@@ -17,6 +17,30 @@
 
 (function abxMain() {
 'use strict';
+
+// Shared DOM marker: readable from the page console even in an isolated world.
+function __abxPublishContextDiagnostic(stage, extra) {
+    try {
+        var info = typeof GM_info !== 'undefined' ? GM_info : {};
+        var report = Object.assign({
+            build: '1.5.13.82',
+            stage: stage,
+            scriptHandler: info.scriptHandler || null,
+            sandboxMode: info.sandboxMode || null,
+            injectInto: info.injectInto || null,
+            localWindowHasABX: !!window.__ABX,
+            localFetchType: typeof window.fetch,
+            localXHRType: typeof window.XMLHttpRequest,
+            timestamp: Date.now()
+        }, extra || {});
+        var root = document.documentElement;
+        if (root) root.setAttribute('data-abx-context-diagnostic', JSON.stringify(report));
+        console.info('[ABX context diagnostic]', report);
+    } catch (error) {
+        console.warn('[ABX context diagnostic] marker failed', stage, error);
+    }
+}
+__abxPublishContextDiagnostic('script-started');
 
 /* --- ABX guards --- */
 (function abxInstallButtonGuard() {
@@ -277,6 +301,7 @@ const __ABX = window.__braveExporterData || (window.__braveExporterData = {
     chunks: 0
 });
 window.__ABX = __ABX;
+__abxPublishContextDiagnostic('state-created');
 const __ABX_SHOPPING_CAPTURE = {
     bySignature: new Map(),
     byQuery: new Map(),
@@ -1093,6 +1118,7 @@ var __abxFetchWrapper = function (input, init) {
 
 try { window.fetch = __abxFetchWrapper; }
 catch (e) { console.warn('[ABX] fetch wrapper not installable here.'); }
+__abxPublishContextDiagnostic('fetch-hook-attempted', { localFetchWrapped: window.fetch === __abxFetchWrapper });
 
 /* --- XHR backup --- */
 const OrigXHR = window.XMLHttpRequest;
@@ -1143,6 +1169,11 @@ function PatchedXHR() {
 PatchedXHR.prototype = OrigXHR.prototype;
 try { window.XMLHttpRequest = PatchedXHR; }
 catch (e) { console.warn('[ABX] XHR wrapper not installable here.'); }
+__abxPublishContextDiagnostic('xhr-hook-attempted', {
+    localWindowHasABX: !!window.__ABX,
+    localFetchWrapped: window.fetch === __abxFetchWrapper,
+    localXHRWrapped: window.XMLHttpRequest === PatchedXHR
+});
 
 try {
     const info = typeof GM_info !== 'undefined' ? GM_info : {};
