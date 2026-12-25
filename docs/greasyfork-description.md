@@ -107,9 +107,10 @@
 
 1. Open the Tampermonkey dashboard.
 2. Open **Settings**.
-3. Set **Download Mode** to **Browser API**.
-4. Add `\.(md|html|pdf)$` to **Whitelisted File Extensions**.
-5. Save the settings.
+3. Set **Config mode** to **Advanced**.
+4. Set **Download Mode** to **Browser API**.
+5. Add `\.(md|html|pdf)$` to **Whitelisted File Extensions**.
+6. Save the settings.
 
 **Violentmonkey**
 

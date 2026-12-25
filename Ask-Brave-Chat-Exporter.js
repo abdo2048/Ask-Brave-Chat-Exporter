@@ -1784,7 +1784,7 @@ function showExportDialog() {
                 <p id="sequential-download-help" class="export-dialog-hint">Off by default. Starts each selected file after the previous download finishes when your browser and userscript manager support it. Otherwise, a Continue to next file button appears between files. When off, your browser handles downloads normally. PDF always uses the print preview.</p>
                 <details class="export-dialog-setup-help">
                     <summary>Sequential download setup</summary>
-                    <p><strong>Tampermonkey:</strong> open Settings, set Download Mode to Browser API, and add <code>\\.(md|html|pdf)$</code> to Whitelisted File Extensions.</p>
+                    <p><strong>Tampermonkey:</strong> open Settings, set Config mode to Advanced, set Download Mode to Browser API, and add <code>\\.(md|html|pdf)$</code> to Whitelisted File Extensions.</p>
                     <p><strong>Violentmonkey:</strong> enable Use browser download API. Automatic sequencing works on Chromium; Firefox uses the Continue fallback.</p>
                 </details>
             </div>

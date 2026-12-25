@@ -122,9 +122,10 @@ Instala **Tampermonkey** (recomendado) o **Violentmonkey**:
 
 1. Abre el panel de Tampermonkey.
 2. Abre **Settings**.
-3. Establece **Download Mode** en **Browser API**.
-4. Añade `\.(md|html|pdf)$` a **Whitelisted File Extensions**.
-5. Guarda los ajustes.
+3. Establece **Config mode** en **Advanced**.
+4. Establece **Download Mode** en **Browser API**.
+5. Añade `\.(md|html|pdf)$` a **Whitelisted File Extensions**.
+6. Guarda los ajustes.
 
 **Violentmonkey**
 
