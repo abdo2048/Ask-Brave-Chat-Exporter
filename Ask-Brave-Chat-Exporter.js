@@ -11,6 +11,8 @@
 // @require      https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js
 // @require      https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js
 // @run-at       document-start
+// @sandbox     raw
+// @inject-into page
 // @grant        GM_download
 // @grant        GM_info
 // ==/UserScript==
@@ -1143,6 +1145,26 @@ function PatchedXHR() {
 PatchedXHR.prototype = OrigXHR.prototype;
 try { window.XMLHttpRequest = PatchedXHR; }
 catch (e) { console.warn('[ABX] XHR wrapper not installable here.'); }
+
+try {
+    const info = typeof GM_info !== 'undefined' ? GM_info : {};
+    const report = {
+        scriptHandler: info.scriptHandler || null,
+        sandboxMode: info.sandboxMode || null,
+        injectInto: info.injectInto || null,
+        hasGMDownload: typeof GM_download === 'function',
+        stateCreated: !!__ABX,
+        stateVisibleInThisWindow: window.__ABX === __ABX,
+        conversationsAtInstall: Object.keys(__ABX.convs || {}).length,
+        chunksAtInstall: __ABX.chunks,
+        fetchWrappedInThisWindow: window.fetch === __abxFetchWrapper,
+        xhrWrappedInThisWindow: window.XMLHttpRequest === PatchedXHR
+    };
+    window.__ABX_captureInstallDiagnostic = report;
+    console.info('[ABX capture-install diagnostic]', report);
+} catch (error) {
+    console.error('[ABX capture-install diagnostic] Failed:', error);
+}
 
 function abxParseStream(text, ctx) {
     __ABX.chunks++;
