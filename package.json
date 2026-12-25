@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "test": "node tools/run-node-tests.mjs",
-    "check": "node --check Ask-Brave-Chat-Exporter.js && node tools/verify-release.mjs"
+    "check": "node tools/check-comments.mjs && node --check Ask-Brave-Chat-Exporter.js && node tools/verify-release.mjs"
   }
 }

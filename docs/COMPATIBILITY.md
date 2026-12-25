@@ -33,6 +33,22 @@ A bare Tampermonkey/Chromium `not_succeeded` result is ambiguous. The release ca
 
 These results apply to the experimental implementation and are not a claim that the current 1.5.12 release contains automatic sequencing.
 
+## Manager setup for automatic sequencing
+
+### Tampermonkey
+
+1. Open the Tampermonkey dashboard.
+2. Open **Settings**.
+3. Set **Download Mode** to **Browser API**.
+4. Add `\.(md|html|pdf)$` to **Whitelisted File Extensions**.
+5. Save the settings.
+
+### Violentmonkey
+
+1. Open the extension settings.
+2. Enable **Use browser download API**.
+3. Use Chrome/Chromium for automatic sequencing. Firefox retains the manual fallback.
+
 ## Violentmonkey + Firefox limitation
 
 Violentmonkey does not expose a reliable native Save As completion signal in Firefox. Newer source routes Firefox downloads through an in-tab anchor path even when the Browser API setting is enabled. The exporter therefore uses manual Continue rather than arbitrary delays.

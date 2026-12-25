@@ -12,6 +12,8 @@ npm run check
 
 `npm install` is only needed to create the local lockfile/package metadata; the current test suite has no runtime dependencies.
 
+`npm run check` validates script syntax, release metadata, dependencies, version consistency, SHA-256, and the comment policy.
+
 ## Offline Node regressions
 
 | Test | Coverage |

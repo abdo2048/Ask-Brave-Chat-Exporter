@@ -14,7 +14,7 @@
 - **Version:** 1.5.13
 - **Status:** not published
 - **Branch:** `feature/title-and-filename-templates`
-- **SHA-256:** `307549e91a85fe923097b5f6f37f75288ae8a555804f76554369c480ff0b1133`
+- **SHA-256:** `644f1206c2120cd770c674eb049a21209aaf51c341ff097564482b7872c935bb`
 - **Change:** opt-in `GM_download` sequencing with manual fallback and non-blocking ambiguous-result diagnostics.
 
 ## Current behavior

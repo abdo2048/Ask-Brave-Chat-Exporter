@@ -1779,9 +1779,14 @@ function showExportDialog() {
             <div class="export-dialog-sequential" role="group" aria-labelledby="sequential-download-label" aria-describedby="sequential-download-help">
                 <label class="export-dialog-option" for="sequential-downloads">
                     <input type="checkbox" id="sequential-downloads" ${loadSequentialDownloads() ? 'checked' : ''}>
-                    <span id="sequential-download-label">Wait for each Save As dialog</span>
+                    <span id="sequential-download-label">Download files one at a time</span>
                 </label>
-                <p id="sequential-download-help" class="export-dialog-hint">Off by default. With Tampermonkey Browser API or Violentmonkey on Chromium, each Save As dialog starts after the previous download completes. Other managers/browsers use the Continue to next file popup because they cannot reliably detect when a native Save As dialog closes. When disabled, downloads use native browser behavior and may open together or be queued by the browser. PDF keeps its print-preview flow.</p>
+                <p id="sequential-download-help" class="export-dialog-hint">Off by default. Starts each selected file after the previous download finishes when your browser and userscript manager support it. Otherwise, a Continue to next file button appears between files. When off, your browser handles downloads normally. PDF always uses the print preview.</p>
+                <details class="export-dialog-setup-help">
+                    <summary>Sequential download setup</summary>
+                    <p><strong>Tampermonkey:</strong> open Settings, set Download Mode to Browser API, and add <code>\\.(md|html|pdf)$</code> to Whitelisted File Extensions.</p>
+                    <p><strong>Violentmonkey:</strong> enable Use browser download API. Automatic sequencing works on Chromium; Firefox uses the Continue fallback.</p>
+                </details>
             </div>
         </fieldset>
 
@@ -4592,6 +4597,10 @@ function injectDialogCSS() {
 .export-dialog-sequential { margin: 0 0 18px; padding: 12px; border: 1px solid var(--abx-dialog-border); border-radius: 8px; background: var(--abx-dialog-surface-muted); }
 .export-dialog-sequential .export-dialog-option { min-height: 36px; font-weight: 600; }
 .export-dialog-sequential .export-dialog-hint { margin: 4px 0 0; }
+.export-dialog-setup-help { margin-top: 8px; color: var(--abx-dialog-muted); font-size: 12px; line-height: 1.45; }
+.export-dialog-setup-help summary { cursor: pointer; color: var(--abx-dialog-accent); font-weight: 600; }
+.export-dialog-setup-help p { margin: 6px 0 0; }
+.export-dialog-setup-help code { font-family: "JetBrains Mono", "Fira Code", monospace; font-size: 11px; }
 .export-dialog-html-print[hidden], .export-dialog-pdf-profile[hidden] { display: none !important; }
 .export-dialog-html-print .export-dialog-label, .export-dialog-pdf-profile .export-dialog-label { margin-bottom: 7px; }
 .export-dialog-option--sources { margin-top: 0; font-size: 13px; }

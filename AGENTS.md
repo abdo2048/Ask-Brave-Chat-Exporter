@@ -36,7 +36,8 @@ Use `GLOSSARY.md` for project terminology.
 - Make the smallest change that solves the problem.
 - Do not bundle a redesign with a bug fix.
 - Do not rewrite the exporter from scratch.
-- Keep script comments focused on current behavior and intent; exclude experimental history, prior conflicts, and testing commentary.
+- Keep script comments focused on current behavior and intent. Exclude experimental history, prior conflicts, debugging iterations, and testing commentary.
+- When code changes, update or remove affected comments in the same change. Comments are part of the product and must read as if written by one consistent maintainer.
 - Preserve `@run-at document-start` and passive capture.
 - Preserve cited-only Sources behavior. Do not add uncited resource modes.
 - Keep shopping results separate from formal Sources.

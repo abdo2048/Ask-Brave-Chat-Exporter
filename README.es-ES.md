@@ -114,7 +114,23 @@ Instala **Tampermonkey** (recomendado) o **Violentmonkey**:
 1. Abre una conversación de Ask directamente en [search.brave.com/ask](https://search.brave.com/ask) o [safe.search.brave.com/ask](https://safe.search.brave.com/ask), o empieza en cualquiera de las páginas de Brave Search y usa una consulta de seguimiento desde un resultado de búsqueda para entrar en Ask.
 2. Haz clic en el botón **💾 Export** en la esquina inferior derecha. Puede aparecer en la página de búsqueda y permanece disponible durante la transición; no se necesita recargar.
 3. Elige formatos, perfil de PDF si es necesario, método de captura, título de exportación, longitud del título, plantilla de nombre de archivo, fuentes y opciones de impresión.
-4. Haz clic en **Export selected formats**. Si se selecciona PDF, usa **Save as PDF** en el diálogo de impresión del navegador. Cuando **Sequential downloads** esté activado, los entornos compatibles inician cada archivo después de que termine la descarga anterior; otros entornos muestran **Continue to next file** entre archivos.
+4. Haz clic en **Export selected formats**. Si se selecciona PDF, usa **Save as PDF** en el diálogo de impresión del navegador. Cuando **Download files one at a time** esté activado, los entornos compatibles inician cada archivo después de que termine la descarga anterior; otros entornos muestran **Continue to next file** entre archivos.
+
+### Configuración de descargas secuenciales
+
+**Tampermonkey**
+
+1. Abre el panel de Tampermonkey.
+2. Abre **Settings**.
+3. Establece **Download Mode** en **Browser API**.
+4. Añade `\.(md|html|pdf)$` a **Whitelisted File Extensions**.
+5. Guarda los ajustes.
+
+**Violentmonkey**
+
+1. Abre los ajustes de la extensión Violentmonkey.
+2. Activa **Use browser download API**.
+3. Usa Chrome/Chromium para descargas automáticas. Firefox mantiene la alternativa manual **Continue to next file** porque Violentmonkey no expone una detección fiable del cierre del diálogo Save As nativo.
 
 ## 🛑 Notas
 
@@ -129,7 +145,7 @@ Si el navegador solicita acceso al portapapeles, elige **Allow** cuando quieras 
 | Opción | Qué hace |
 |---|---|
 | **Formats** | Selecciona Markdown, HTML, PDF o cualquier combinación. Markdown y HTML se descargan como archivos; PDF abre la vista previa de impresión del navegador. |
-| **Sequential downloads** | Desactivado en el primer uso; tu elección se recuerda por separado en cada host de Brave Search. Cuando el entorno lo admite, `GM_download` inicia el siguiente archivo después de que termina la descarga anterior. Las combinaciones no compatibles muestran **Continue to next file**. La opción no detecta el cierre del diálogo nativo Save As en Firefox/Violentmonkey. |
+| **Download files one at a time** | Desactivado en el primer uso; tu elección se recuerda por separado en cada host de Brave Search. Las combinaciones compatibles inician el siguiente archivo después de que termine la descarga anterior. Las demás muestran **Continue to next file**. |
 | **PDF profile** | Elige **Reading** o **Print-friendly** para el PDF generado por el exportador. Las opciones de impresión HTML no afectan a estos perfiles. |
 | **Capture method** | Elige **Auto**, **API only** o **Clipboard only**. Comprobar las respuestas puede cambiar el contenido del portapapeles y tardar más en chats largos. |
 | **Include Sources when printing HTML** | Se aplica solo a Ctrl+P desde el HTML descargado; no cambia la vista en pantalla ni los perfiles de PDF directos. |

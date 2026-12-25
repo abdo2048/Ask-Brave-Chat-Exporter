@@ -51,6 +51,13 @@ Every change must preserve these rules unless a superseding decision is recorded
 - Treat bare Tampermonkey/Chromium `not_succeeded` as ambiguous and non-blocking; record it in diagnostics and do not report it as confirmed cancellation.
 - Do not infer native Save As closure from arbitrary delays.
 
+## Code comments
+
+- Comments describe current behavior, invariants, and non-obvious reasons.
+- Comments do not narrate experimental versions, previous bugs, debugging sessions, or test iterations.
+- Comments are updated or removed in the same change as the code they describe.
+- Comments use concise, impersonal language consistent with the public documentation.
+
 ## Export naming
 
 - `{title}` means the final user-editable export title.
