@@ -70,6 +70,8 @@ Target at least 4.5:1 contrast for normal text. Inspect both themes; calculated 
 - The export dialog uses a white surface, Slate text, Indigo accents, and a maximum width around 520px.
 - Dialog actions remain outside the scrolling settings area.
 - Capture method and secondary controls may remain collapsed.
+- Export naming is grouped in one section with title, title length, filename template, and a live preview.
+- Filename preview uses the same monospace treatment as code and remains readable on narrow screens.
 - Interactive controls retain accessible names, visible focus, and adequate touch size.
 
 ## PDF and print

@@ -21,10 +21,11 @@ The released script remains one IIFE. Avoid a large modular rewrite unless it is
 | Conversation store | `window.__braveExporterData`, `__ABX.convs` |
 | Visible conversation | `abxBuildVisibleConversation()`, matching helpers |
 | Clipboard fallback | `clickAndCapture()`, clipboard-write tap |
-| Export dialog | `showExportDialog()`, dialog CSS |
+| Export dialog | `showExportDialog()`, dialog CSS, naming preview |
 | Markdown | `generateMarkdown()` |
 | HTML | `generateHTML()`, `buildPrintCSS()`, TOC helpers |
 | PDF | `printHTMLInPopup()` |
+| Export naming | `buildExportFilename()`, `sanitizeFilename()`, date/time formatters |
 | Downloads | `downloadFile()`, sequential-download helpers |
 | Diagnostics | `abxBeginExportDiagnostics()`, local report dialog |
 
@@ -40,17 +41,19 @@ The released script remains one IIFE. Avoid a large modular rewrite unless it is
 
 ## Export flow
 
-1. `showExportDialog()` collects title, formats, PDF profile, capture mode, fonts, print options, and download preference.
-2. `startExport()` builds the visible conversation.
+1. `showExportDialog()` collects title, title length, filename template, formats, PDF profile, capture mode, fonts, print options, and download preference.
+2. `startExport()` builds the visible conversation and computes export date/time once.
 3. The selected generators produce Markdown and/or HTML.
-4. Markdown and HTML use browser download behavior.
-5. PDF uses a sandboxed preview and the browser print dialog.
-6. Sequential mode controls whether a later file starts immediately, after a manager callback, or after explicit Continue.
+4. Markdown and HTML filenames are expanded from the template and sanitized after expansion.
+5. Markdown and HTML use browser download behavior.
+6. PDF uses a sandboxed preview and the browser print dialog.
+7. Sequential mode controls whether a later file starts immediately, after a manager callback, or after explicit Continue.
 
 ## Preference model
 
 - Preferences are stored in page-origin `localStorage`.
 - Sequential-download state is independent for `search.brave.com` and `safe.search.brave.com`.
+- Title length and filename template are stored per Brave origin.
 - Existing defaults must remain stable unless a release intentionally changes them.
 
 ## Publication variants

@@ -13,8 +13,8 @@
 
 - **Version:** 1.5.13
 - **Status:** not published
-- **Branch:** `feature/opt-in-gm-download`
-- **SHA-256:** `18323af3a2b303dea3b0c35ba2e8f21e3317e8b3b55a72ca7071866024b7f2ff`
+- **Branch:** `feature/title-and-filename-templates`
+- **SHA-256:** `307549e91a85fe923097b5f6f37f75288ae8a555804f76554369c480ff0b1133`
 - **Change:** opt-in `GM_download` sequencing with manual fallback and non-blocking ambiguous-result diagnostics.
 
 ## Current behavior
@@ -31,15 +31,12 @@
 
 Repository consolidation is complete. The public repository is the development and product source of truth.
 
-The 1.5.13 release candidate adds opt-in automatic sequencing without changing the default native download path.
+The 1.5.13 release candidate adds opt-in automatic sequencing, export naming controls, and a presentation-only options-panel cleanup.
 
 ## Approved next work
 
-1. Manually verify the 1.5.13 release candidate in Tampermonkey and Violentmonkey on Chrome and Firefox.
-2. Add configurable export-title length.
-3. Add filename templates using `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`.
-4. Reorganize the export dialog without changing existing behavior.
-5. Build the Markdown-to-HTML converter as a separate project.
+1. Manually verify the final 1.5.13 release candidate, including filename templates and title length.
+2. Build the Markdown-to-HTML converter as a separate project.
 
 ## Deferred
 
@@ -50,4 +47,4 @@ The 1.5.13 release candidate adds opt-in automatic sequencing without changing t
 
 ## Verification baseline
 
-The 1.5.13 release candidate passes the offline Node regressions in `tests/`, including the automatic-sequencing capability matrix, Blob URL cleanup, ambiguity handling, detailed failures, and fallback wiring. Browser/print tests require additional local setup described in `docs/TESTING.md`.
+The 1.5.13 release candidate passes the offline Node regressions in `tests/`, including automatic sequencing, filename templates, title truncation, Blob URL cleanup, ambiguity diagnostics, detailed failures, and fallback wiring. Browser/print tests require additional local setup described in `docs/TESTING.md`.

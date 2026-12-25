@@ -33,9 +33,11 @@ The two PDF profiles use a sandboxed browser print preview. After validating the
 
 Reading PDF adds a top/side inset to its printed Contents page and keeps eligible compact heading/table groups with 1–8 body rows together when they fit. Larger and oversized tables can still fragment across pages with repeated headers. Print-friendly PDF and downloaded-HTML print styling remain separate.
 
-Theme, typography, format, print, and export preferences are saved locally. **Sequential downloads** is off on first use and its checked/unchecked choice is saved per page origin, so `search.brave.com` and `safe.search.brave.com` remember separate values. The release retains `@grant none`.
+Theme, typography, format, print, title-length, filename-template, and export preferences are saved locally. **Sequential downloads** is off on first use and its checked/unchecked choice is saved per page origin, so `search.brave.com` and `safe.search.brave.com` remember separate values. Version 1.5.13 declares `GM_download` and `GM_info`.
 
-When Markdown and HTML are both selected with sequential mode enabled, Markdown starts first. The exporter then waits for the user to click **Continue to next file** before starting HTML. It does not observe or infer that a native Save As dialog has closed. PDF remains on the existing sandboxed print-preview route. Marked is pinned to version 15.0.12 and Highlight.js to 11.11.1.
+When Markdown and HTML are both selected with sequential mode enabled, Markdown starts first. Supported manager/browser combinations use `GM_download` callbacks to start HTML after the previous download finishes. Unsupported combinations retain the explicit **Continue to next file** gate. Cancellation and ambiguous `not_succeeded` results are non-blocking and recorded in diagnostics. PDF remains on the existing sandboxed print-preview route. Marked is pinned to version 15.0.12 and Highlight.js to 11.11.1.
+
+Filename templates support `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`. Date and time are computed once per export in local time. Missing chat IDs are omitted, and sanitization runs after variable expansion.
 
 ## Privacy and safety notes
 

@@ -48,7 +48,7 @@
 - **Sequential downloads** — optional and off on first use; the choice is remembered separately on standard Brave Search and Safe Search. When supported, Markdown and HTML downloads use `GM_download` callbacks so each Save As dialog starts after the previous download finishes. Unsupported manager/browser combinations use the explicit **Continue to next file** fallback. PDF keeps its print-preview flow.
 - **Two PDF profiles** — Reading keeps screen-scale type, light reader surfaces, available cited Sources, and captured shopping results. Print-friendly uses smaller print-scale type and hides Sources and shopping cards. Both open a sandboxed browser print preview for Save as PDF.
 - **Three capture methods** — Auto, API only, or Clipboard only.
-- **Custom export titles.**
+- **Custom export titles and filenames.** Set a title length and use filename templates with `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`.
 - **Sources per answer** — cited URLs appear after each answer in Markdown and HTML.
 - **Font-size controls** — Base, Questions, Answers, Headings, and Code (inline/block code together); settings persist. Code defaults to `0.78rem` (12.48px at the 16px base).
 - **Shopping results** — matching, passively captured products appear with their answer in Markdown, HTML, and Reading PDF. Prices are Brave-reported and may be cached.
@@ -115,7 +115,7 @@ Install **Tampermonkey** (recommended) or **Violentmonkey**:
 
 1. Open an Ask conversation directly at [search.brave.com/ask](https://search.brave.com/ask) or [safe.search.brave.com/ask](https://safe.search.brave.com/ask), or start on either Brave Search page and use a search-result follow-up to enter Ask.
 2. Click the **💾 Export** button in the bottom-right. It may appear on the search page and remains available through the transition; no refresh is needed.
-3. Choose formats, PDF profile if needed, capture method, export title, fonts, and print options.
+3. Choose formats, PDF profile if needed, capture method, export title, title length, filename template, fonts, and print options.
 4. Click **Export selected formats**. If PDF is selected, use **Save as PDF** in the browser print dialog. When **Sequential downloads** is on, supported environments start each file after the previous download finishes; other environments show **Continue to next file** between files.
 
 ## 🛑 Notes
@@ -238,7 +238,7 @@ Status legend: ✅ **Done** · 🚧 **In progress** · 📋 **Planned** · ⏸�
 
 - ✅ **Sources section** — shipped in v1.5.2; every answer includes a numbered Sources list in Markdown and HTML.
 - ✅ **Brave shopping results** — included in v1.5.9. Static result cards stay at answer positions in Markdown, HTML, and Reading PDF. Prices may be cached; retailers are not scraped or opened.
-- ✅ **Configurable export options** — partially shipped. Current options include three capture methods, font-size sliders, and HTML print settings. Remaining: title length, filename templates, and a consolidated options panel.
+- ✅ **Configurable export options** — shipped across capture methods, font-size sliders, HTML print settings, title length, filename templates, and grouped export naming/download controls.
 - 📋 **Session-scoped bulk export** — planned: export conversations whose state was captured during the current session.
 - 📋 **Full sidebar bulk export** — planned; requires reverse-engineering the sidebar data source and signing chain.
 - ⏸️ **Markdown-to-HTML converter** — deferred as a separate utility; it could include only information present in the supplied Markdown.

@@ -53,5 +53,6 @@ The runtime body after the metadata block must be byte-identical to the GitHub a
 - [ ] Root script hash recorded.
 - [ ] GitHub/GreasyFork body parity verified.
 - [ ] No private data or secrets included.
+- [ ] Script comments describe current behavior and contain no experimental or testing-history notes.
 - [ ] Previous release preserved.
 - [ ] Owner approval obtained before publication.

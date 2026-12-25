@@ -36,6 +36,7 @@ Use `GLOSSARY.md` for project terminology.
 - Make the smallest change that solves the problem.
 - Do not bundle a redesign with a bug fix.
 - Do not rewrite the exporter from scratch.
+- Keep script comments focused on current behavior and intent; exclude experimental history, prior conflicts, and testing commentary.
 - Preserve `@run-at document-start` and passive capture.
 - Preserve cited-only Sources behavior. Do not add uncited resource modes.
 - Keep shopping results separate from formal Sources.

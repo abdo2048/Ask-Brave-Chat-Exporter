@@ -147,6 +147,9 @@ const CONFIG = {
     SCRIPT_VERSION: '1.5.13',
     COPY_DELAY: 200,
     MAX_TITLE_LENGTH: 40,
+    MIN_TITLE_LENGTH: 10,
+    MAX_TITLE_LENGTH_LIMIT: 200,
+    DEFAULT_FILENAME_TEMPLATE: '{title}',
     EXPORT_MODE: 'auto',
     INCLUDE_RESOURCES: 'cited',
     FONT_KEY: 'abx_font_settings_v1',
@@ -154,7 +157,9 @@ const CONFIG = {
     SHOPPING_IN_PRINT_KEY: 'abx_shopping_in_print_v1',
     PDF_PROFILE_KEY: 'abx_pdf_profile_v1',
     EXPORT_FORMATS_KEY: 'abx_export_formats_v1',
-    SEQUENTIAL_DOWNLOADS_KEY: 'abx_sequential_downloads_v1'
+    SEQUENTIAL_DOWNLOADS_KEY: 'abx_sequential_downloads_v1',
+    TITLE_LENGTH_KEY: 'abx_title_length_v1',
+    FILENAME_TEMPLATE_KEY: 'abx_filename_template_v1'
 };
 
 const DEFAULT_FONT_SETTINGS = {
@@ -221,6 +226,31 @@ function loadSequentialDownloads() {
 }
 function saveSequentialDownloads(enabled) {
     try { localStorage.setItem(CONFIG.SEQUENTIAL_DOWNLOADS_KEY, enabled ? '1' : '0'); } catch (e) {}
+}
+function loadTitleLength() {
+    try {
+        const raw = localStorage.getItem(CONFIG.TITLE_LENGTH_KEY);
+        if (raw === null || raw === '') return CONFIG.MAX_TITLE_LENGTH;
+        const value = Number(raw);
+        if (!Number.isFinite(value)) return CONFIG.MAX_TITLE_LENGTH;
+        return Math.max(CONFIG.MIN_TITLE_LENGTH, Math.min(CONFIG.MAX_TITLE_LENGTH_LIMIT, Math.floor(value)));
+    } catch (e) { return CONFIG.MAX_TITLE_LENGTH; }
+}
+function saveTitleLength(value) {
+    const length = Math.max(CONFIG.MIN_TITLE_LENGTH, Math.min(CONFIG.MAX_TITLE_LENGTH_LIMIT, Math.floor(Number(value) || CONFIG.MAX_TITLE_LENGTH)));
+    try { localStorage.setItem(CONFIG.TITLE_LENGTH_KEY, String(length)); } catch (e) {}
+    return length;
+}
+function loadFilenameTemplate() {
+    try {
+        const value = localStorage.getItem(CONFIG.FILENAME_TEMPLATE_KEY);
+        return value && value.trim() ? value.trim().slice(0, 200) : CONFIG.DEFAULT_FILENAME_TEMPLATE;
+    } catch (e) { return CONFIG.DEFAULT_FILENAME_TEMPLATE; }
+}
+function saveFilenameTemplate(value) {
+    const template = String(value || '').trim().slice(0, 200) || CONFIG.DEFAULT_FILENAME_TEMPLATE;
+    try { localStorage.setItem(CONFIG.FILENAME_TEMPLATE_KEY, template); } catch (e) {}
+    return template;
 }
 function loadSourcesInPrint() {
     try {
@@ -1205,10 +1235,9 @@ function attachApiSources(conversation) {
  * ========================================================================= */
 
 /* Append a node to <head>/<body>, falling back to <html>, and retrying once
-   the document grows one. At @run-at document-start NONE of them may exist
-   yet, and an unguarded document.head.appendChild() used to throw and abort
-   init() — which could prevent the Export button from appearing. appendChild on an already-attached node moves it, so
-   retries can never duplicate. */
+   when the document grows. At @run-at document-start those containers may
+   not exist yet. Appending an already-attached node moves it, so retries
+   cannot duplicate the node. */
 function abxAppendToDoc(node, preferHead) {
     function attempt() {
         var parent = preferHead ? (document.head || document.documentElement)
@@ -1240,10 +1269,7 @@ function abxHtmlToText(html) {
         .replace(/&nbsp;/g, ' ');
 }
 
-/* The ONE slug function. The heading renderer and the TOC used to run two
-   different algorithms, so any heading ending in ) ? : . — or containing
-   `code`/`**bold**` — got an id the TOC could not link to, and the scrollspy
-   silently dropping it. */
+/* Single slug source for heading IDs and table-of-contents links. */
 function abxSlug(text) {
     var s = String(text == null ? '' : text).toLowerCase()
         .replace(/[^\w\s-]/g, ' ')
@@ -1416,7 +1442,10 @@ function createExportButton() {
  * ========================================================================= */
 function truncateTitle(text, max) {
     if (!text) return '';
-    return text.length <= max ? text : text.substring(0, max).trim() + '...';
+    const limit = Math.max(1, Math.floor(Number(max) || CONFIG.MAX_TITLE_LENGTH));
+    if (text.length <= limit) return text;
+    if (limit <= 3) return text.substring(0, limit);
+    return text.substring(0, limit - 3).trimEnd() + '...';
 }
 
 /* --- Local-only Copy diagnostics. Only the allowlisted settings, category, elapsed time, and counts leave this function. --- */
@@ -1634,11 +1663,11 @@ function showExportDialog() {
         }
     } catch (e) {}
 
-    const defaultTitle = truncateTitle(
-        (firstUserMsg ? firstUserMsg.textContent.trim() : '') ||
-        apiFirstQuestion || 'Brave Ask Conversation',
-        CONFIG.MAX_TITLE_LENGTH
-    );
+    const titleLength = loadTitleLength();
+    const filenameTemplate = loadFilenameTemplate();
+    const untruncatedDefaultTitle = (firstUserMsg ? firstUserMsg.textContent.trim() : '') ||
+        apiFirstQuestion || 'Brave Ask Conversation';
+    const defaultTitle = truncateTitle(untruncatedDefaultTitle, titleLength);
 
     const relevant = abxRelevantConversations();
     let coveredTurns = 0;
@@ -1686,10 +1715,27 @@ function showExportDialog() {
 
         <div class="export-dialog-status" role="status" aria-live="polite">${sourceStatus}<span id="shopping-capture-status" class="export-dialog-shopping-status">${shoppingStatus}</span></div>
 
-        <div class="export-dialog-field">
-            <label class="export-dialog-label" for="export-title">Title</label>
-            <input type="text" id="export-title" class="export-dialog-input" value="" placeholder="${defaultTitle}">
-        </div>
+        <fieldset class="export-dialog-group" aria-labelledby="export-naming-label">
+            <legend id="export-naming-label">Export naming</legend>
+            <div class="export-dialog-field">
+                <label class="export-dialog-label" for="export-title">Title</label>
+                <input type="text" id="export-title" class="export-dialog-input" value="" maxlength="${titleLength}" placeholder="${escapeHtml(defaultTitle)}">
+            </div>
+            <div class="export-dialog-naming-row">
+                <label class="export-dialog-label" for="title-length">Title length</label>
+                <input type="number" id="title-length" class="export-dialog-input export-dialog-number" min="${CONFIG.MIN_TITLE_LENGTH}" max="${CONFIG.MAX_TITLE_LENGTH_LIMIT}" step="1" value="${titleLength}">
+                <span class="export-dialog-hint">10–200 characters</span>
+            </div>
+            <div class="export-dialog-field">
+                <label class="export-dialog-label" for="filename-template">Filename template</label>
+                <input type="text" id="filename-template" class="export-dialog-input" value="${escapeHtml(filenameTemplate)}" maxlength="200" spellcheck="false">
+                <p id="filename-template-help" class="export-dialog-hint">Variables: <code>{title}</code>, <code>{date}</code>, <code>{time}</code>, <code>{timestamp}</code>, <code>{chat_id}</code>. Date and time use local time. Missing chat IDs are omitted. Do not include the file extension.</p>
+                <div class="export-dialog-filename-preview" aria-live="polite">
+                    <span>Preview</span>
+                    <output id="filename-preview">${escapeHtml(buildExportFilename(defaultTitle, filenameTemplate, '.md', new Date(), getCurrentConversationId()))}</output>
+                </div>
+            </div>
+        </fieldset>
 
         <fieldset class="export-dialog-group" aria-labelledby="export-formats-label">
             <legend id="export-formats-label">Export formats</legend>
@@ -1730,15 +1776,14 @@ function showExportDialog() {
                 </label>
                 <p id="html-print-help" class="export-dialog-hint">For Ctrl+P from the downloaded HTML only—not its screen view or PDF. Shopping appears only when matching results were captured.</p>
             </div>
+            <div class="export-dialog-sequential" role="group" aria-labelledby="sequential-download-label" aria-describedby="sequential-download-help">
+                <label class="export-dialog-option" for="sequential-downloads">
+                    <input type="checkbox" id="sequential-downloads" ${loadSequentialDownloads() ? 'checked' : ''}>
+                    <span id="sequential-download-label">Wait for each Save As dialog</span>
+                </label>
+                <p id="sequential-download-help" class="export-dialog-hint">Off by default. With Tampermonkey Browser API or Violentmonkey on Chromium, each Save As dialog starts after the previous download completes. Other managers/browsers use the Continue to next file popup because they cannot reliably detect when a native Save As dialog closes. When disabled, downloads use native browser behavior and may open together or be queued by the browser. PDF keeps its print-preview flow.</p>
+            </div>
         </fieldset>
-
-        <div class="export-dialog-sequential" role="group" aria-labelledby="sequential-download-label" aria-describedby="sequential-download-help">
-            <label class="export-dialog-option" for="sequential-downloads">
-                <input type="checkbox" id="sequential-downloads" ${loadSequentialDownloads() ? 'checked' : ''}>
-                <span id="sequential-download-label">Wait for each Save As dialog</span>
-            </label>
-            <p id="sequential-download-help" class="export-dialog-hint">Off by default. With Tampermonkey Browser API or Violentmonkey on Chromium, each Save As dialog starts after the previous download completes. Other managers/browsers use the Continue to next file popup because they cannot reliably detect when a native Save As dialog closes. When disabled, downloads use native browser behavior and may open together or be queued by the browser. PDF keeps its print-preview flow.</p>
-        </div>
 
         <details id="capture-method-block" class="export-dialog-field" aria-labelledby="capture-method-label" aria-describedby="capture-method-help capture-method-note">
             <summary id="capture-method-label" class="export-dialog-summary" title="Choose how answers are captured.">📝 Capture method</summary>
@@ -1815,6 +1860,34 @@ function showExportDialog() {
     if (sequentialDownloadsCheckbox) {
         sequentialDownloadsCheckbox.addEventListener('change', () => saveSequentialDownloads(sequentialDownloadsCheckbox.checked));
     }
+
+    const titleInput = dialog.querySelector('#export-title');
+    const titleLengthInput = dialog.querySelector('#title-length');
+    const filenameTemplateInput = dialog.querySelector('#filename-template');
+    const filenamePreview = dialog.querySelector('#filename-preview');
+    const updateFilenamePreview = () => {
+        if (!filenamePreview) return;
+        const currentLength = titleLengthInput ? Number(titleLengthInput.value) : titleLength;
+        const fallbackTitle = truncateTitle(untruncatedDefaultTitle, currentLength);
+        const title = (titleInput && titleInput.value.trim()) || fallbackTitle;
+        const template = filenameTemplateInput ? filenameTemplateInput.value : filenameTemplate;
+        filenamePreview.textContent = buildExportFilename(title, template, '.md', new Date(), getCurrentConversationId());
+    };
+    if (titleInput) titleInput.addEventListener('input', updateFilenamePreview);
+    if (filenameTemplateInput) filenameTemplateInput.addEventListener('input', updateFilenamePreview);
+    if (titleLengthInput) {
+        titleLengthInput.addEventListener('change', () => {
+            const length = saveTitleLength(titleLengthInput.value);
+            titleLengthInput.value = length;
+            if (titleInput) {
+                titleInput.maxLength = length;
+                titleInput.placeholder = truncateTitle(untruncatedDefaultTitle, length);
+                if (titleInput.value.length > length) titleInput.value = truncateTitle(titleInput.value, length);
+            }
+            updateFilenamePreview();
+        });
+    }
+    updateFilenamePreview();
 
     const diagnosticsReviewButton = dialog.querySelector('#review-diagnostics-btn');
     if (diagnosticsReviewButton) diagnosticsReviewButton.addEventListener('click', () => {
@@ -1940,6 +2013,8 @@ function showExportDialog() {
         saveShoppingInPrint(shoppingInPrint);
         const sequentialDownloads = !!document.getElementById('sequential-downloads').checked;
         saveSequentialDownloads(sequentialDownloads);
+        const titleLength = saveTitleLength(document.getElementById('title-length').value);
+        const filenameTemplate = saveFilenameTemplate(document.getElementById('filename-template').value);
         const pdfProfile = pdfProfileEl ? pdfProfileEl.value : loadPdfProfile();
         savePdfProfile(pdfProfile);
         saveExportFormats({
@@ -1948,12 +2023,14 @@ function showExportDialog() {
             pdf: document.getElementById('export-pdf').checked
         });
         return {
-            title: titleInput || defaultTitle,
+            title: titleInput || truncateTitle(untruncatedDefaultTitle, titleLength),
             chosenMode: modeEl ? modeEl.value : 'auto',
             sourcesInPrint: sourcesInPrint,
             shoppingInPrint: shoppingInPrint,
             pdfProfile: pdfProfile,
-            sequentialDownloads: sequentialDownloads
+            sequentialDownloads: sequentialDownloads,
+            titleLength: titleLength,
+            filenameTemplate: filenameTemplate
         };
     };
 
@@ -1976,7 +2053,7 @@ function showExportDialog() {
         }
         closeDialog();
         startExport(settings.title, exportMd, exportHtml, settings.chosenMode,
-            settings.sourcesInPrint, exportPdf ? settings.pdfProfile : null, printWindow, settings.pdfProfile, settings.shoppingInPrint, settings.sequentialDownloads);
+            settings.sourcesInPrint, exportPdf ? settings.pdfProfile : null, printWindow, settings.pdfProfile, settings.shoppingInPrint, settings.sequentialDownloads, settings.filenameTemplate);
     };
 
     const handleEnterKey = function (e) {
@@ -2108,7 +2185,7 @@ function printHTMLInPopup(printWindow, html) {
 /* =========================================================================
  * EXPORT FLOW
  * ========================================================================= */
-async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInPrint, pdfMode, printWindow, selectedPdfProfile, shoppingInPrint, sequentialDownloads) {
+async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInPrint, pdfMode, printWindow, selectedPdfProfile, shoppingInPrint, sequentialDownloads, filenameTemplate) {
     showOverlay();
     const mode = modeOverride || CONFIG.EXPORT_MODE || 'auto';
     const diagnosticAttempt = abxBeginExportDiagnostics({
@@ -2125,6 +2202,8 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
         abxUpdateExportDiagnostics(diagnosticAttempt, conversation);
 
         const chatUrl = getCurrentChatURL();
+        const exportDate = new Date();
+        const chatId = getCurrentConversationId();
         const automaticSequentialDownloads = sequentialDownloads && abxCanUseAutomaticSequentialDownloads();
         const manualSequentialDownloads = sequentialDownloads && !automaticSequentialDownloads;
         let previousDownloadFilename = null;
@@ -2139,7 +2218,7 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             failureCategory = 'markdown-export';
             updateOverlay('Generating Markdown...');
             const md = generateMarkdown(title, conversation, usedMode, chatUrl);
-            const mdFilename = sanitizeFilename(title) + '.md';
+            const mdFilename = buildExportFilename(title, filenameTemplate, '.md', exportDate, chatId);
             previousDownloadFilename = mdFilename;
             const downloadResult = await downloadFile(md, mdFilename, 'text/markdown', automaticSequentialDownloads);
             handleDownloadResult(downloadResult);
@@ -2148,7 +2227,7 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             failureCategory = 'html-export';
             updateOverlay('Generating HTML...');
             const html = generateHTML(title, conversation, usedMode, sourcesInPrint, { chatUrl: chatUrl, shoppingInPrint: shoppingInPrint });
-            const htmlFilename = sanitizeFilename(title) + '.html';
+            const htmlFilename = buildExportFilename(title, filenameTemplate, '.html', exportDate, chatId);
             if (html) {
                 if (manualSequentialDownloads && previousDownloadFilename) {
                     await abxWaitForNextDownload(previousDownloadFilename, htmlFilename);
@@ -4241,7 +4320,42 @@ function abxWaitForNextDownload(completedFilename, nextFilename) {
  * UTILITIES
  * ========================================================================= */
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-function sanitizeFilename(s) { return s.replace(/[?<>:*|"]/g, '').substring(0, 200); }
+function sanitizeFilename(s) {
+    const cleaned = String(s == null ? '' : s)
+        .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/[. ]+$/g, '')
+        .slice(0, 200);
+    return cleaned || 'Brave Ask Conversation';
+}
+function pad2(value) {
+    return String(value).padStart(2, '0');
+}
+function formatFilenameDate(date) {
+    return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+}
+function formatFilenameTime(date) {
+    return pad2(date.getHours()) + '-' + pad2(date.getMinutes()) + '-' + pad2(date.getSeconds());
+}
+function formatFilenameTimestamp(date) {
+    return formatFilenameDate(date) + '_' + formatFilenameTime(date);
+}
+function buildExportFilename(title, template, extension, date, chatId) {
+    const when = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
+    let value = String(template || CONFIG.DEFAULT_FILENAME_TEMPLATE);
+    value = value.split('{title}').join(String(title || 'Brave Ask Conversation'));
+    value = value.split('{date}').join(formatFilenameDate(when));
+    value = value.split('{time}').join(formatFilenameTime(when));
+    value = value.split('{timestamp}').join(formatFilenameTimestamp(when));
+    value = value.split('{chat_id}').join(chatId ? String(chatId) : '');
+    value = value.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/^[._-]+|[._-]+$/g, '')
+        .replace(/[. ]+$/g, '');
+    return sanitizeFilename(value || title) + extension;
+}
 function formatDate(d) {
     const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
     const dayName = days[d.getDay()];
@@ -4302,8 +4416,8 @@ function abxIsAmbiguousDownloadResult(result) {
 }
 
 function downloadFile(content, filename, mime, waitForCompletion) {
-    // Preserve the stable release's native behavior unless automatic sequential
-    // downloads were explicitly requested and the manager supports them.
+    // Use native anchor downloads unless automatic sequencing was requested
+    // and the current manager/browser combination supports it.
     if (!waitForCompletion) {
         const blob = new Blob([content], { type: mime });
         const url = URL.createObjectURL(blob);
@@ -4317,9 +4431,8 @@ function downloadFile(content, filename, mime, waitForCompletion) {
         return Promise.reject(new Error('GM_download is unavailable. Turn off “Wait for each Save As dialog” or use a userscript manager that supports GM_download.'));
     }
     const blob = new Blob([content], { type: mime });
-    // Violentmonkey 2.50.0 stringifies a Blob before reaching the browser API,
-    // producing "[object Blob]". A blob: URL works in both Tampermonkey and
-    // Violentmonkey's Chromium Browser API path. Keep it alive until completion.
+    // Some managers stringify a Blob before reaching the Browser API. A blob:
+    // URL preserves the payload and remains alive until the callback settles.
     const url = URL.createObjectURL(blob);
     return new Promise((resolve, reject) => {
         let settled = false;
@@ -4451,6 +4564,12 @@ function injectDialogCSS() {
   background: var(--abx-dialog-surface-muted); color: var(--abx-dialog-text); box-sizing: border-box;
 }
 .export-dialog-input:focus { border-color: var(--abx-dialog-accent); box-shadow: 0 0 0 3px var(--abx-dialog-selected); }
+.export-dialog-naming-row { display: grid; grid-template-columns: auto 110px 1fr; align-items: center; gap: 10px; margin: 0 0 18px; }
+.export-dialog-naming-row .export-dialog-label { margin: 0; }
+.export-dialog-number { width: 110px; }
+.export-dialog-filename-preview { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--abx-dialog-border); border-radius: 8px; background: var(--abx-dialog-surface-muted); }
+.export-dialog-filename-preview span { display: block; margin-bottom: 4px; color: var(--abx-dialog-muted); font-size: 12px; font-weight: 600; }
+.export-dialog-filename-preview output { display: block; overflow-wrap: anywhere; font-family: "JetBrains Mono", "Fira Code", monospace; font-size: 12px; color: var(--abx-dialog-text); }
 .export-dialog-group { min-width: 0; padding: 0; border: 0; margin: 0 0 18px; }
 .export-dialog-formats { display: flex; flex-wrap: wrap; gap: 10px; }
 .export-dialog-option {
@@ -4541,6 +4660,8 @@ function injectDialogCSS() {
   .export-dialog-status { margin-bottom: 10px; }
   .export-dialog-shopping-status { margin-top: 3px; font-size: 11px; }
   .export-dialog-field { margin-bottom: 12px; }
+  .export-dialog-naming-row { grid-template-columns: 1fr 110px; }
+  .export-dialog-naming-row .export-dialog-hint { grid-column: 1 / -1; margin: 0; }
   .export-dialog-group { margin-bottom: 12px; }
   .export-dialog-html-print, .export-dialog-pdf-profile { margin-top: 8px; padding-top: 8px; }
   .export-dialog-main-content .export-dialog-buttons { padding-top: 8px; padding-bottom: 10px; }

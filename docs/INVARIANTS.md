@@ -50,6 +50,15 @@ Every change must preserve these rules unless a superseding decision is recorded
 - Use the explicit Continue fallback where automatic sequencing is unsupported.
 - Treat bare Tampermonkey/Chromium `not_succeeded` as ambiguous and non-blocking; record it in diagnostics and do not report it as confirmed cancellation.
 - Do not infer native Save As closure from arbitrary delays.
+
+## Export naming
+
+- `{title}` means the final user-editable export title.
+- Supported filename variables are `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`.
+- Date and time are computed once per export using local time.
+- Missing `{chat_id}` values are omitted cleanly; temporary live-conversation keys are never exposed as chat IDs.
+- Filename sanitization runs after variable expansion.
+- Do not offer `{create_time}` or `{update_time}` without reliable Brave data.
 - Cancelling one file may skip that file and continue; genuine failures must remain visible.
 
 ## Design

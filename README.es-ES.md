@@ -46,7 +46,7 @@
 - **Descargas secuenciales** — opcionales y desactivadas en el primer uso; la elección se recuerda por separado en Brave Search estándar y Safe Search. Cuando el entorno lo admite, las descargas Markdown y HTML usan callbacks de `GM_download` para que cada diálogo Save As comience después de que termine la descarga anterior. Las combinaciones no compatibles usan la alternativa explícita **Continue to next file**. PDF mantiene su flujo de vista previa de impresión.
 - **Dos perfiles de PDF** — **Reading** mantiene tipografía a escala de pantalla, superficies claras de lector, Fuentes citadas disponibles y resultados de compras capturados. **Print-friendly** usa tipografía más pequeña a escala de impresión y oculta las Fuentes y las tarjetas de compras. Ambos abren una vista previa de impresión del navegador en sandbox para **Save as PDF**.
 - **Tres métodos de captura** — **Auto**, **API only** o **Clipboard only**.
-- **Títulos de conversación personalizados.**
+- **Títulos y nombres de archivo personalizados.** Configura la longitud del título y usa plantillas con `{title}`, `{date}`, `{time}`, `{timestamp}` y `{chat_id}` opcional.**
 - **Fuentes por respuesta** — las URL citadas aparecen después de cada respuesta en Markdown y HTML.
 - **Controles de tamaño de fuente** — **Base**, **Questions**, **Answers**, **Headings** y **Code** (código en línea/en bloque juntos); la configuración persiste. **Code** usa `0.78rem` por defecto (12.48px con la base de 16px).
 - **Resultados de compras** — los productos coincidentes capturados pasivamente aparecen con su respuesta en Markdown, HTML y PDF Reading. Los precios son reportados por Brave y pueden estar en caché.
@@ -113,7 +113,7 @@ Instala **Tampermonkey** (recomendado) o **Violentmonkey**:
 
 1. Abre una conversación de Ask directamente en [search.brave.com/ask](https://search.brave.com/ask) o [safe.search.brave.com/ask](https://safe.search.brave.com/ask), o empieza en cualquiera de las páginas de Brave Search y usa una consulta de seguimiento desde un resultado de búsqueda para entrar en Ask.
 2. Haz clic en el botón **💾 Export** en la esquina inferior derecha. Puede aparecer en la página de búsqueda y permanece disponible durante la transición; no se necesita recargar.
-3. Elige formatos, perfil de PDF si es necesario, método de captura, título, fuentes y opciones de impresión.
+3. Elige formatos, perfil de PDF si es necesario, método de captura, título de exportación, longitud del título, plantilla de nombre de archivo, fuentes y opciones de impresión.
 4. Haz clic en **Export selected formats**. Si se selecciona PDF, usa **Save as PDF** en el diálogo de impresión del navegador. Cuando **Sequential downloads** esté activado, los entornos compatibles inician cada archivo después de que termine la descarga anterior; otros entornos muestran **Continue to next file** entre archivos.
 
 ## 🛑 Notas
@@ -236,7 +236,7 @@ Leyenda de estado: ✅ **Hecho** · 🚧 **En curso** · 📋 **Planeado** · �
 
 - ✅ **Sección de Fuentes** — publicada en la v1.5.2; cada respuesta incluye una lista numerada de Fuentes en Markdown y HTML.
 - ✅ **Resultados de compras de Brave** — incluidos en la v1.5.9. Las tarjetas de resultados estáticas permanecen en las posiciones de respuesta en Markdown, HTML y PDF Reading. Los precios pueden estar en caché; los minoristas no se scrapean ni se abren.
-- ✅ **Opciones de exportación configurables** — parcialmente publicadas. Las opciones actuales incluyen tres métodos de captura, controles deslizantes de tamaño de fuente y ajustes de impresión HTML. Pendiente: longitud del título, plantillas de nombres de archivo y un panel de opciones consolidado.
+- ✅ **Opciones de exportación configurables** — publicadas entre métodos de captura, controles deslizantes de tamaño de fuente, ajustes de impresión HTML, longitud del título, plantillas de nombres de archivo y controles agrupados de nomenclatura/descarga.
 - 📋 **Exportación masiva por sesión** — planeado: exportar conversaciones cuyo estado se capturó durante la sesión actual.
 - 📋 **Exportación masiva de toda la barra lateral** — planeado; requiere ingeniería inversa de la fuente de datos de la barra lateral y la cadena de firma.
 - ⏸️ **Conversor Markdown a HTML** — aplazado como utilidad separada; solo podría incluir información presente en el Markdown proporcionado.
