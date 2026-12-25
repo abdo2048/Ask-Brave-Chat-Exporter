@@ -23,7 +23,7 @@ The released script remains one IIFE. Avoid a large modular rewrite unless it is
 | Clipboard fallback | `clickAndCapture()`, clipboard-write tap |
 | Export dialog | `showExportDialog()`, dialog CSS, naming preview |
 | Markdown | `generateMarkdown()` |
-| HTML | `generateHTML()`, `buildPrintCSS()`, TOC helpers |
+| HTML | `generateHTML()`, `buildPrintCSS()`, TOC helpers, metadata editor |
 | PDF | `printHTMLInPopup()` |
 | Export naming | `buildExportFilename()`, `sanitizeFilename()`, date/time formatters |
 | Downloads | `downloadFile()`, sequential-download helpers |
@@ -46,8 +46,9 @@ The released script remains one IIFE. Avoid a large modular rewrite unless it is
 3. The selected generators produce Markdown and/or HTML.
 4. Markdown and HTML filenames are expanded from the template and sanitized after expansion.
 5. Markdown and HTML use browser download behavior.
-6. PDF uses a sandboxed preview and the browser print dialog.
-7. Sequential mode controls whether a later file starts immediately, after a manager callback, or after explicit Continue.
+6. Downloaded HTML includes a local metadata editor; PDF output omits it.
+7. PDF uses a sandboxed preview and the browser print dialog.
+8. Sequential mode controls whether a later file starts immediately, after a manager callback, or after explicit Continue.
 
 ## Preference model
 

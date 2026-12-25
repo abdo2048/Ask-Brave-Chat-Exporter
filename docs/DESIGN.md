@@ -72,6 +72,7 @@ Target at least 4.5:1 contrast for normal text. Inspect both themes; calculated 
 - Capture method and secondary controls may remain collapsed.
 - Export naming is grouped in one section with title, title length, filename template, and a live preview.
 - Filename preview uses the same monospace treatment as code and remains readable on narrow screens.
+- Downloaded HTML metadata uses a compact, bordered editor with the existing Slate/Indigo tokens; it is hidden from print and omitted from PDF previews.
 - Interactive controls retain accessible names, visible focus, and adequate touch size.
 
 ## PDF and print

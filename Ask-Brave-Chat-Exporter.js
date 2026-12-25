@@ -2975,6 +2975,7 @@ function buildPrintCSS(userFs, pdfMode) {
   }
   .header .meta { display: none !important; }
   .header .chat-url { display: none !important; }
+  .metadata-editor, .metadata-edit-btn { display: none !important; }
   .content {
     padding: 0 !important;
     background: transparent !important;
@@ -3449,8 +3450,21 @@ function generateHTML(title, conversation, usedMode, sourcesInPrint, options) {
     contentHTML = wrapHeadingTablePairs(contentHTML);
     contentHTML = wrapCodeBlockPairs(contentHTML);
     const chatUrlHTML = chatUrl
-        ? '<p class="chat-url"><a href="' + escapeHtml(chatUrl) + '" target="_blank" rel="noopener noreferrer">Chat URL ↗</a></p>'
-        : '';
+        ? '<p class="chat-url" id="chat-url-row"><a id="chat-url-link" href="' + escapeHtml(chatUrl) + '" target="_blank" rel="noopener noreferrer">Chat URL ↗</a></p>'
+        : '<p class="chat-url" id="chat-url-row" hidden></p>';
+    const editableMetadata = !pdfMode;
+    const metadataEditorHTML = editableMetadata ? `
+      <button type="button" id="edit-metadata-btn" class="metadata-edit-btn">Edit metadata</button>
+      <form id="metadata-editor" class="metadata-editor" hidden>
+        <label for="metadata-title-input">Title<input type="text" id="metadata-title-input" autocomplete="off"></label>
+        <label for="metadata-url-input">Chat URL<input type="url" id="metadata-url-input" autocomplete="off" spellcheck="false" placeholder="https://search.brave.com/ask?..."></label>
+        <p class="metadata-editor-help">Changes apply to this open HTML document and printing.</p>
+        <div class="metadata-editor-actions">
+          <button type="button" id="metadata-cancel-btn">Cancel</button>
+          <button type="submit" id="metadata-apply-btn">Apply</button>
+        </div>
+        <p id="metadata-status" class="metadata-status" role="status" aria-live="polite"></p>
+      </form>` : '';
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -3529,8 +3543,7 @@ function generateHTML(title, conversation, usedMode, sourcesInPrint, options) {
   --code-constant: #EBCB8B; --code-addition: #A3BE8C; --code-deletion: #D3939A;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-/* Restore list indent after the universal reset (list markers live in
-   the padding). See docs/decisions/0006-list-indent-after-reset.md. */
+/* Restore list indentation after the universal reset. */
 .answer ol, .answer ul { padding-inline-start: 1.5em; }
 html { scroll-behavior: smooth; font-size: 16px; }
 body {
@@ -3577,6 +3590,16 @@ body {
 .header .meta { color: var(--text-secondary); font-size: 0.9rem; font-family: var(--font-mono); opacity: 0.8; }
 .header .chat-url { margin: 0.7rem 0 0; font-size: 0.9rem; }
 .header .chat-url a { color: var(--text-accent); text-decoration: underline; text-underline-offset: 0.12em; overflow-wrap: anywhere; }
+.metadata-edit-btn { margin-top: 0.9rem; padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-body); color: var(--text-secondary); font: 600 0.78rem/1.2 var(--font-base); cursor: pointer; }
+.metadata-edit-btn:hover { border-color: var(--primary); color: var(--text-accent); }
+.metadata-editor { max-width: 620px; margin: 1rem auto 0; padding: 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-body); text-align: left; }
+.metadata-editor label { display: block; margin-bottom: 10px; color: var(--text-secondary); font-size: 0.82rem; font-weight: 600; }
+.metadata-editor input { display: block; width: 100%; margin-top: 5px; padding: 9px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-surface); color: var(--text-primary); font: 0.86rem/1.4 var(--font-base); }
+.metadata-editor-help { color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 10px; }
+.metadata-editor-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.metadata-editor-actions button { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-surface); color: var(--text-primary); font: 600 0.8rem/1.2 var(--font-base); cursor: pointer; }
+.metadata-editor-actions #metadata-apply-btn { border-color: var(--primary); background: var(--primary); color: var(--text-on-primary); }
+.metadata-status { min-height: 1.2em; margin-top: 8px; color: var(--text-secondary); font-size: 0.78rem; }
 .content {
   background: var(--bg-surface); padding: 4rem; border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md); border: 1px solid var(--border-color);
@@ -3900,9 +3923,10 @@ ${printedContentsHTML}
   </div>
   <div class="main-content">
     <div class="header">
-      <h1>${escapeHtml(title)}</h1>
+      <h1 id="export-document-title">${escapeHtml(title)}</h1>
       ${chatUrlHTML}
       <div class="meta">Exported: ${dateStr}${methodNote}</div>
+      ${metadataEditorHTML}
     </div>
     <div class="content">
       ${contentHTML}
@@ -3951,6 +3975,70 @@ ${printedContentsHTML}
     applyThemeMode();
   });
   applyThemeMode();
+
+  var metadataButton = document.getElementById('edit-metadata-btn');
+  if (metadataButton) {
+    var metadataForm = document.getElementById('metadata-editor');
+    var metadataTitle = document.getElementById('metadata-title-input');
+    var metadataUrl = document.getElementById('metadata-url-input');
+    var metadataStatus = document.getElementById('metadata-status');
+    var documentTitle = document.getElementById('export-document-title');
+    var chatUrlRow = document.getElementById('chat-url-row');
+    var chatUrlLink = document.getElementById('chat-url-link');
+    if (!chatUrlLink) {
+      chatUrlLink = document.createElement('a');
+      chatUrlLink.id = 'chat-url-link';
+      chatUrlLink.target = '_blank';
+      chatUrlLink.rel = 'noopener noreferrer';
+      chatUrlRow.appendChild(chatUrlLink);
+    }
+    function openMetadataEditor() {
+      metadataTitle.value = documentTitle.textContent.trim();
+      metadataUrl.value = chatUrlLink.getAttribute('href') || '';
+      metadataStatus.textContent = '';
+      metadataForm.hidden = false;
+      metadataButton.hidden = true;
+      metadataTitle.focus();
+    }
+    function closeMetadataEditor() {
+      metadataForm.hidden = true;
+      metadataButton.hidden = false;
+      metadataButton.focus();
+    }
+    metadataButton.addEventListener('click', openMetadataEditor);
+    document.getElementById('metadata-cancel-btn').addEventListener('click', closeMetadataEditor);
+    metadataForm.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') { event.preventDefault(); closeMetadataEditor(); }
+    });
+    metadataForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var nextTitle = metadataTitle.value.trim();
+      var nextUrl = metadataUrl.value.trim();
+      if (nextTitle) {
+        documentTitle.textContent = nextTitle;
+        document.title = nextTitle;
+      }
+      if (nextUrl) {
+        try {
+          var parsed = new URL(nextUrl);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol');
+          chatUrlLink.href = parsed.href;
+          chatUrlLink.textContent = 'Chat URL ↗';
+          chatUrlRow.hidden = false;
+        } catch (error) {
+          metadataStatus.textContent = 'Enter a valid http:// or https:// Chat URL.';
+          metadataUrl.focus();
+          return;
+        }
+      } else {
+        chatUrlRow.hidden = true;
+        chatUrlLink.removeAttribute('href');
+      }
+      metadataStatus.textContent = 'Metadata updated.';
+      closeMetadataEditor();
+    });
+  }
+
   function toggle() {
     sidebar.classList.toggle('open');
     overlay.classList.toggle('active');

@@ -9,6 +9,7 @@ Public release history.
 - **Ambiguous download handling.** A bare Tampermonkey/Chromium `not_succeeded` result is non-blocking and recorded in diagnostics; it is not treated as confirmed cancellation. Detailed failures remain fatal.
 - **Clearer completion copy.** Cancelled, unconfirmed, and manual-fallback exports report that export actions finished and ask the user to check browser downloads; they do not claim native download completion.
 - **Export naming controls.** Added a persisted title-length setting and filename templates supporting `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`. Filename sanitization runs after variable expansion.
+- **Editable HTML metadata.** Downloaded HTML includes an editor for the document title and Chat URL. The editor is excluded from PDF output and hidden from print.
 - **Options-panel cleanup.** Grouped export naming and download controls without changing the visual identity or existing behavior. Added concise sequential-download setup instructions for Tampermonkey and Violentmonkey.
 - **Comment cleanup.** Script comments now describe current behavior and intent without development-history notes.
 

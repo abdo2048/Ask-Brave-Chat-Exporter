@@ -65,6 +65,7 @@
 
 ### HTML output
 
+- **Editable metadata.** Downloaded HTML includes an Edit metadata control for the document title and Chat URL. Changes apply to the open document and printing; PDF previews do not include the editor.
 - **Light/Dark theme control.** First visit and legacy `auto` preference follow the OS; explicit selections persist. Printing uses light tokens.
 - **Nord code palette** — Nord5 `#E5E9F0` in light mode and Nord0 `#2E3440` in dark mode for inline and block code; syntax colors are contrast-adjusted. The page keeps its Slate/Indigo palette.
 - **Offline-ready highlighting** — Highlight.js tokenizes supported languages at export time; highlighted HTML/CSS travel with the export and unknown languages remain plain text.
@@ -249,7 +250,7 @@ Status legend: ✅ **Done** · 🚧 **In progress** · 📋 **Planned** · ⏸�
 
 - ✅ **PDF export** — shipped in v1.5.2 and refined in v1.5.11. Print layouts hide sidebar/interactivity, repeat table headers, and keep eligible compact heading/table groups together when they fit.
 - ✅ **Chat URL in exports** — included in v1.5.9; preserves the full current URL, including query parameters and fragment.
-- 📋 **Editable HTML metadata** — planned; allow editing the title and Chat URL directly in the exported HTML.
+- ✅ **Editable HTML metadata** — shipped in v1.5.13; edit the title and Chat URL in the downloaded HTML document.
 
 ### Phase 3
 

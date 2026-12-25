@@ -14,8 +14,8 @@
 - **Version:** 1.5.13
 - **Status:** not published
 - **Branch:** `feature/title-and-filename-templates`
-- **SHA-256:** `af4ea629d7a3b62efef88484e413b1586d0ab1a19d2d3068d7cc30a8659d89f4`
-- **Change:** opt-in `GM_download` sequencing with manual fallback and non-blocking ambiguous-result diagnostics.
+- **SHA-256:** `5ccd39732ddf0375f54ffeeeb232992767c98781fc9a595f9b13505f54c4dfde`
+- **Change:** opt-in `GM_download` sequencing, export naming controls, editable HTML metadata, and presentation-only options-panel cleanup.
 
 ## Current behavior
 
@@ -31,7 +31,7 @@
 
 Repository consolidation is complete. The public repository is the development and product source of truth.
 
-The 1.5.13 release candidate adds opt-in automatic sequencing, export naming controls, and a presentation-only options-panel cleanup.
+The 1.5.13 release candidate adds opt-in automatic sequencing, export naming controls, editable HTML metadata, and a presentation-only options-panel cleanup.
 
 ## Approved next work
 
@@ -42,7 +42,6 @@ The 1.5.13 release candidate adds opt-in automatic sequencing, export naming con
 
 - Session-scoped bulk export.
 - Full-sidebar bulk export.
-- Editable metadata inside exported HTML.
 - Resources `all` mode; uncited resource expansion is rejected because it adds noise and weakens source clarity.
 
 ## Verification baseline

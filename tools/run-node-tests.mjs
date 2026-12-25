@@ -12,6 +12,7 @@ const tests = [
   'test_shopping_diagnostics.mjs',
   'test_auto_sequential.mjs',
   'test_filename_templates.mjs',
+  'test_html_metadata.mjs',
   'test_pdf_preview_timeout.mjs',
 ];
 

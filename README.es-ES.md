@@ -63,6 +63,7 @@
 
 ### Salida HTML
 
+- **Metadatos editables.** El HTML descargado incluye un control Edit metadata para editar el título del documento y la URL del Chat. Los cambios se aplican al documento abierto y a la impresión; la vista previa PDF no incluye el editor.
 - **Control de tema Claro/Oscuro.** La primera visita y la preferencia heredada `auto` siguen al sistema operativo; las selecciones explícitas persisten. La impresión utiliza tokens claros.
 - **Paleta de código Nord** — Nord5 `#E5E9F0` en modo claro y Nord0 `#2E3440` en modo oscuro para código en línea y en bloque; los colores de sintaxis están ajustados para el contraste. La página mantiene su paleta Slate/Indigo.
 - **Resaltado listo para offline** — Highlight.js tokeniza los lenguajes soportados en el momento de la exportación; el HTML/CSS resaltado viaja con la exportación y los lenguajes desconocidos permanecen como texto plano.
@@ -247,7 +248,7 @@ Leyenda de estado: ✅ **Hecho** · 🚧 **En curso** · 📋 **Planeado** · �
 
 - ✅ **Exportación PDF** — publicada en la v1.5.2 y refinada en la v1.5.11. Los diseños de impresión ocultan la barra lateral/interactividad, repiten los encabezados de tabla y mantienen juntos los grupos elegibles y compactos de encabezado/tabla cuando caben.
 - ✅ **URL del Chat en las exportaciones** — incluida en la v1.5.9; conserva la URL completa actual, incluidos los parámetros de consulta y el fragmento.
-- 📋 **Metadatos HTML editables** — planeado; permitir editar el título y la URL del Chat directamente en el HTML exportado.
+- ✅ **Metadatos HTML editables** — publicados en v1.5.13; permite editar el título y la URL del Chat en el documento HTML descargado.
 
 ### Fase 3
 
