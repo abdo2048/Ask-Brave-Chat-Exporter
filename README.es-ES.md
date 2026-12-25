@@ -63,7 +63,7 @@
 
 ### Salida HTML
 
-- **Metadatos editables.** El HTML descargado incluye un control Edit metadata para editar el título del documento y la URL del Chat. Los cambios se aplican al documento abierto y a la impresión; la vista previa PDF no incluye el editor.
+- **Metadatos editables.** El HTML descargado incluye un control Edit metadata para editar el título del documento y la URL del Chat, y Save edited HTML para descargar el documento editado como un archivo nuevo. Los cambios también se aplican a la impresión; la vista previa PDF no incluye el editor.
 - **Control de tema Claro/Oscuro.** La primera visita y la preferencia heredada `auto` siguen al sistema operativo; las selecciones explícitas persisten. La impresión utiliza tokens claros.
 - **Paleta de código Nord** — Nord5 `#E5E9F0` en modo claro y Nord0 `#2E3440` en modo oscuro para código en línea y en bloque; los colores de sintaxis están ajustados para el contraste. La página mantiene su paleta Slate/Indigo.
 - **Resaltado listo para offline** — Highlight.js tokeniza los lenguajes soportados en el momento de la exportación; el HTML/CSS resaltado viaja con la exportación y los lenguajes desconocidos permanecen como texto plano.

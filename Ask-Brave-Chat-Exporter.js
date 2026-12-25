@@ -1680,7 +1680,7 @@ function showExportDialog() {
     } else if (coveredTurns > 0) {
         sourceStatus = 'Captured answer data: ' + coveredTurns + ' records. Auto uses it only when an answer matches.';
     } else {
-        sourceStatus = 'No captured answer data. Auto still exports visible answers; Sources need a verified match.';
+        sourceStatus = 'No captured answer data. Auto exports visible text; formatting and Sources may be limited. Reload the conversation after installing or updating the script, then try again.';
     }
 
     let shoppingStatus = 'No shopping results captured for this conversation.';
@@ -2257,6 +2257,8 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             completionMessage = 'Print dialog ready.';
         } else if (cancelledDownloads || ambiguousDownloads || manualSequentialDownloads) {
             completionMessage = 'Export actions finished. Check your browser downloads.';
+        } else if (usedMode === 'clipboard') {
+            completionMessage = 'Export finished using visible-text fallback. Formatting and Sources may be limited.';
         } else {
             completionMessage = 'Export complete! ✓';
         }
@@ -2974,6 +2976,7 @@ function buildPrintCSS(userFs, pdfMode) {
     margin: 0 !important;
   }
   .header .meta { display: none !important; }
+  .header .capture-warning { display: none !important; }
   .header .chat-url { display: none !important; }
   .metadata-editor, .metadata-edit-btn { display: none !important; }
   .content {
@@ -3358,7 +3361,7 @@ function generateHTML(title, conversation, usedMode, sourcesInPrint, options) {
     const chatUrl = options.chatUrl === undefined ? getCurrentChatURL() : String(options.chatUrl || '');
     if (sourcesInPrint === undefined) sourcesInPrint = loadSourcesInPrint();
     const dateStr = formatDate(new Date());
-    const methodNote = usedMode === 'api' ? ' · API capture' : ' · clipboard';
+    const methodNote = usedMode === 'api' ? ' · API capture' : ' · visible text fallback';
     if (typeof marked === 'undefined') {
         alert('HTML export failed: marked.js library not loaded.');
         return '';
@@ -3453,15 +3456,17 @@ function generateHTML(title, conversation, usedMode, sourcesInPrint, options) {
         ? '<p class="chat-url" id="chat-url-row"><a id="chat-url-link" href="' + escapeHtml(chatUrl) + '" target="_blank" rel="noopener noreferrer">Chat URL ↗</a></p>'
         : '<p class="chat-url" id="chat-url-row" hidden></p>';
     const editableMetadata = !pdfMode;
+    const captureWarningHTML = usedMode === 'api' ? '' : '<p class="capture-warning">Visible-text fallback: formatting and Sources may be limited. Reload after installing or updating the script to capture API data.</p>';
     const metadataEditorHTML = editableMetadata ? `
       <button type="button" id="edit-metadata-btn" class="metadata-edit-btn">Edit metadata</button>
       <form id="metadata-editor" class="metadata-editor" hidden>
         <label for="metadata-title-input">Title<input type="text" id="metadata-title-input" autocomplete="off"></label>
         <label for="metadata-url-input">Chat URL<input type="url" id="metadata-url-input" autocomplete="off" spellcheck="false" placeholder="https://search.brave.com/ask?..."></label>
-        <p class="metadata-editor-help">Changes apply to this open HTML document and printing.</p>
+        <p class="metadata-editor-help">Changes apply to this open HTML document and printing. Use Save edited HTML to keep them in a new file.</p>
         <div class="metadata-editor-actions">
           <button type="button" id="metadata-cancel-btn">Cancel</button>
           <button type="submit" id="metadata-apply-btn">Apply</button>
+          <button type="button" id="metadata-save-btn">Save edited HTML</button>
         </div>
         <p id="metadata-status" class="metadata-status" role="status" aria-live="polite"></p>
       </form>` : '';
@@ -3588,6 +3593,7 @@ body {
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 .header .meta { color: var(--text-secondary); font-size: 0.9rem; font-family: var(--font-mono); opacity: 0.8; }
+.header .capture-warning { max-width: 680px; margin: 0.8rem auto 0; color: var(--text-secondary); font-size: 0.82rem; line-height: 1.45; }
 .header .chat-url { margin: 0.7rem 0 0; font-size: 0.9rem; }
 .header .chat-url a { color: var(--text-accent); text-decoration: underline; text-underline-offset: 0.12em; overflow-wrap: anywhere; }
 .metadata-edit-btn { margin-top: 0.9rem; padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-body); color: var(--text-secondary); font: 600 0.78rem/1.2 var(--font-base); cursor: pointer; }
@@ -3926,6 +3932,7 @@ ${printedContentsHTML}
       <h1 id="export-document-title">${escapeHtml(title)}</h1>
       ${chatUrlHTML}
       <div class="meta">Exported: ${dateStr}${methodNote}</div>
+      ${captureWarningHTML}
       ${metadataEditorHTML}
     </div>
     <div class="content">
@@ -3947,6 +3954,7 @@ ${printedContentsHTML}
 
 <script>
 (function () {
+  var metadataSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   var btn = document.querySelector('.mobile-menu-btn');
   var overlay = document.querySelector('.overlay');
   var sidebar = document.querySelector('.toc-sidebar');
@@ -3992,6 +4000,38 @@ ${printedContentsHTML}
       chatUrlLink.rel = 'noopener noreferrer';
       chatUrlRow.appendChild(chatUrlLink);
     }
+    function normalizeHttpUrl(value) {
+      if (!value) return '';
+      try {
+        var parsed = new URL(value);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        return parsed.href;
+      } catch (error) { return null; }
+    }
+    function applyMetadata(targetDoc, nextTitle, nextUrl) {
+      var heading = targetDoc.getElementById('export-document-title');
+      var row = targetDoc.getElementById('chat-url-row');
+      var link = targetDoc.getElementById('chat-url-link');
+      if (nextTitle) {
+        if (heading) heading.textContent = nextTitle;
+        targetDoc.title = nextTitle;
+      }
+      if (nextUrl) {
+        if (!link) {
+          link = targetDoc.createElement('a');
+          link.id = 'chat-url-link';
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          row.appendChild(link);
+        }
+        link.href = nextUrl;
+        link.textContent = 'Chat URL ↗';
+        row.hidden = false;
+      } else {
+        row.hidden = true;
+        if (link) link.removeAttribute('href');
+      }
+    }
     function openMetadataEditor() {
       metadataTitle.value = documentTitle.textContent.trim();
       metadataUrl.value = chatUrlLink.getAttribute('href') || '';
@@ -4012,30 +4052,41 @@ ${printedContentsHTML}
     });
     metadataForm.addEventListener('submit', function (event) {
       event.preventDefault();
-      var nextTitle = metadataTitle.value.trim();
-      var nextUrl = metadataUrl.value.trim();
-      if (nextTitle) {
-        documentTitle.textContent = nextTitle;
-        document.title = nextTitle;
+      var nextTitle = metadataTitle.value.trim() || documentTitle.textContent.trim();
+      var nextUrl = normalizeHttpUrl(metadataUrl.value.trim());
+      if (nextUrl === null) {
+        metadataStatus.textContent = 'Enter a valid http:// or https:// Chat URL.';
+        metadataUrl.focus();
+        return;
       }
-      if (nextUrl) {
-        try {
-          var parsed = new URL(nextUrl);
-          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol');
-          chatUrlLink.href = parsed.href;
-          chatUrlLink.textContent = 'Chat URL ↗';
-          chatUrlRow.hidden = false;
-        } catch (error) {
-          metadataStatus.textContent = 'Enter a valid http:// or https:// Chat URL.';
-          metadataUrl.focus();
-          return;
-        }
-      } else {
-        chatUrlRow.hidden = true;
-        chatUrlLink.removeAttribute('href');
-      }
+      applyMetadata(document, nextTitle, nextUrl);
       metadataStatus.textContent = 'Metadata updated.';
       closeMetadataEditor();
+    });
+    document.getElementById('metadata-save-btn').addEventListener('click', function () {
+      var nextTitle = metadataTitle.value.trim() || documentTitle.textContent.trim();
+      var nextUrl = normalizeHttpUrl(metadataUrl.value.trim());
+      if (nextUrl === null) {
+        metadataStatus.textContent = 'Enter a valid http:// or https:// Chat URL.';
+        metadataUrl.focus();
+        return;
+      }
+      var savedDoc = new DOMParser().parseFromString(metadataSource, 'text/html');
+      applyMetadata(document, nextTitle, nextUrl);
+      applyMetadata(savedDoc, nextTitle, nextUrl);
+      var serialized = '<!DOCTYPE html>\n' + savedDoc.documentElement.outerHTML;
+      var blob = new Blob([serialized], { type: 'text/html;charset=utf-8' });
+      var objectUrl = URL.createObjectURL(blob);
+      var downloadLink = document.createElement('a');
+      var filename = nextTitle.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().replace(/[. ]+$/g, '').slice(0, 200) || 'Brave Ask Conversation';
+      downloadLink.href = objectUrl;
+      downloadLink.download = filename + '.html';
+      downloadLink.style.display = 'none';
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1000);
+      metadataStatus.textContent = 'Saved edited HTML.';
     });
   }
 

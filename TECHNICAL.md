@@ -37,7 +37,7 @@ Theme, typography, format, print, title-length, filename-template, and export pr
 
 When Markdown and HTML are both selected with sequential mode enabled, Markdown starts first. Supported manager/browser combinations use `GM_download` callbacks to start HTML after the previous download finishes. Unsupported combinations retain the explicit **Continue to next file** gate. Cancellation and ambiguous `not_succeeded` results are non-blocking and recorded in diagnostics. PDF remains on the existing sandboxed print-preview route. Marked is pinned to version 15.0.12 and Highlight.js to 11.11.1.
 
-Filename templates support `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`. Date and time are computed once per export in local time. Missing chat IDs are omitted, and sanitization runs after variable expansion. Downloaded HTML also includes a local metadata editor for the document title and Chat URL; the editor is omitted from PDF output and hidden from print.
+Filename templates support `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`. Date and time are computed once per export in local time. Missing chat IDs are omitted, and sanitization runs after variable expansion. Downloaded HTML also includes a local metadata editor for the document title and Chat URL, plus an explicit Save edited HTML action that serializes the original document with the edited metadata. The editor is omitted from PDF output and hidden from print. When no captured Brave data matches a visible answer, Auto uses visible text and labels the export as a fallback; formatting and Sources may be limited.
 
 ## Privacy and safety notes
 

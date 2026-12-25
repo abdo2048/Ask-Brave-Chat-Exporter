@@ -24,7 +24,7 @@ npm run check
 | `test_shopping_diagnostics.mjs` | Passive shopping capture, signed association, rendering, diagnostics privacy |
 | `test_auto_sequential.mjs` | `GM_download` capability matrix, Blob URL cleanup, cancellation, ambiguity, failures, fallback wiring |
 | `test_filename_templates.mjs` | Filename variables, local date/time formatting, optional chat ID, sanitization, title truncation |
-| `test_html_metadata.mjs` | Editable metadata wiring, PDF exclusion, URL validation, print hiding |
+| `test_html_metadata.mjs` | Editable metadata wiring, explicit saving, PDF exclusion, URL validation, print hiding, fallback guidance |
 | `test_pdf_preview_timeout.mjs` | Preview timeout lifecycle while a native print dialog is open |
 
 These tests use synthetic state. They do not prove live Brave capture, installed-manager behavior, or native dialogs.

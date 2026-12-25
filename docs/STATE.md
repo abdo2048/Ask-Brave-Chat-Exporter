@@ -14,7 +14,7 @@
 - **Version:** 1.5.13
 - **Status:** not published
 - **Branch:** `feature/title-and-filename-templates`
-- **SHA-256:** `5ccd39732ddf0375f54ffeeeb232992767c98781fc9a595f9b13505f54c4dfde`
+- **SHA-256:** `ba1b24a514870230589ff1adc6e23dfcf1dee4c81dfc8d416721f53d98729bb3`
 - **Change:** opt-in `GM_download` sequencing, export naming controls, editable HTML metadata, and presentation-only options-panel cleanup.
 
 ## Current behavior

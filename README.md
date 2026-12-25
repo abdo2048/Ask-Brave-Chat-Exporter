@@ -65,7 +65,7 @@
 
 ### HTML output
 
-- **Editable metadata.** Downloaded HTML includes an Edit metadata control for the document title and Chat URL. Changes apply to the open document and printing; PDF previews do not include the editor.
+- **Editable metadata.** Downloaded HTML includes an Edit metadata control for the document title and Chat URL, plus Save edited HTML to download the edited document as a new file. Changes also apply to printing; PDF previews do not include the editor.
 - **Light/Dark theme control.** First visit and legacy `auto` preference follow the OS; explicit selections persist. Printing uses light tokens.
 - **Nord code palette** — Nord5 `#E5E9F0` in light mode and Nord0 `#2E3440` in dark mode for inline and block code; syntax colors are contrast-adjusted. The page keeps its Slate/Indigo palette.
 - **Offline-ready highlighting** — Highlight.js tokenizes supported languages at export time; highlighted HTML/CSS travel with the export and unknown languages remain plain text.
