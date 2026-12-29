@@ -761,7 +761,7 @@ const copyButton = findElement(preview, node => node.id === 'copy-diagnostics-co
 assert.ok(copyButton, 'a second explicit confirmation button is present');
 await copyButton.listeners.click[0]({});
 assert.equal(clipboardWrites.length, 1, 'the report is copied only after explicit confirmation');
-assert.equal(JSON.parse(clipboardWrites[0]).scriptVersion, '1.5.9');
+assert.equal(JSON.parse(clipboardWrites[0]).scriptVersion, '1.5.13');
 const status = findElement(preview, node => node.attributes.role === 'status');
 assert.match(status.textContent, /clipboard was replaced/i);
 const cancelPreview = ctx.showDiagnosticsPreview(previewSelection);
