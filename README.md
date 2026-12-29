@@ -209,6 +209,7 @@ The exporter validates the sandboxed preview document before waiting for fonts a
 
 See [CHANGELOG.md](CHANGELOG.md) for public release history:
 
+- **v1.5.13 (integration candidate; not published)** — opt-in automatic sequential downloads, Firefox page-realm capture/clipboard bridge, and sandboxed in-page PDF preview with a retry fallback.
 - **v1.5.12** — remembers the optional Sequential downloads choice separately per Brave Search host, while retaining the explicit Continue gate and the `@grant none` release flow.
 - **v1.5.11** — preserves raw multiline question text; improves the PDF preview wait lifecycle and Reading layout while retaining long-table fragmentation and repeated headers.
 - **v1.5.10** — Search-to-Ask continuity across standard and Safe Search, with a version bump so managers can offer the update.
