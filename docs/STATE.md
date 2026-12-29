@@ -5,7 +5,7 @@
 - **Version:** 1.5.12
 - **GitHub release:** published 2026-12-12
 - **Canonical script:** `Ask-Brave-Chat-Exporter.js`
-- **SHA-256:** `75a6aab989312619d5b3738b8677b06d61066e4e2ba48b72cc02f4e5d4ea44e5`
+- **SHA-256:** `a7e386d10238adb1ae5e2e36f8fd5e65c34f7426e558691861e01d91bd1a5409`
 - **GreasyFork:** script 561042, version 1.5.12
 - **Runtime body parity:** GitHub and GreasyFork bodies are identical after removing platform-specific metadata headers.
 
