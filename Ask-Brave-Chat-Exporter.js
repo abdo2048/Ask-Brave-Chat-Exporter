@@ -411,7 +411,7 @@ function abxCreatePageResolvedPromise() {
                 // Forward explicit arguments rather than a cross-compartment
                 // arguments object. Preserve legacy execCommand parameters.
                 return oe.call(this, cmd, showUI, value);
-            }, __ABX_PAGE_WINDOW, { allowCrossOriginArguments: true });
+            });
             pageDoc.execCommand = wrappedExecCommand;
         }
     } catch (e) {
