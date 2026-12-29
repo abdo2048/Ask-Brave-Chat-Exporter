@@ -50,7 +50,7 @@ function extractFetchWrapper() {
   // shopping request/response logic inside this regression.
   const start = src.indexOf('const __ABX_ORIGINAL_PAGE_FETCH = __ABX_PAGE_WINDOW.fetch;');
   if (start < 0) throw new Error('Missing page-realm passive fetch bridge');
-  const end = src.indexOf('\\ntry {\\n    const __abxPageFetchWrapper = abxExportToPage(__abxFetchWrapper);', start);
+  const end = src.indexOf('\ntry {\n    const __abxPageFetchWrapper = abxExportToPage(__abxFetchWrapper);', start);
   if (end < 0) throw new Error('Could not find end of page-realm passive fetch bridge');
   return src.slice(start, end).trimEnd();
 }
