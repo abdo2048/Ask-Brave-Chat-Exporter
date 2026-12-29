@@ -2,12 +2,15 @@
 
 Public release history.
 
-## v1.5.13 (release candidate)
+## v1.5.13 (integration candidate; not published)
 
 - **Opt-in automatic sequential downloads.** When supported, selected Markdown and HTML files use `GM_download` callbacks so the next Save As dialog starts after the previous download finishes. The option remains off by default and is remembered per Brave origin.
-- **Manual fallback preserved.** Violentmonkey/Firefox and native download modes keep the explicit Continue to next file step because they do not expose reliable native Save As completion detection.
+- **Manual fallback preserved.** Unsupported manager/browser modes retain the explicit Continue to next file step; the exporter does not infer Save As closure from arbitrary delays.
 - **Ambiguous download handling.** A bare Tampermonkey/Chromium `not_succeeded` result is non-blocking and recorded in diagnostics; it is not treated as confirmed cancellation. Detailed failures remain fatal.
-- **Clearer completion copy.** Cancelled, unconfirmed, and manual-fallback exports report that export actions finished and ask the user to check browser downloads; they do not claim native download completion.
+- **Firefox page-realm bridge.** Uses the Tampermonkey JavaScript sandbox and exported page callbacks where required, with direct page-context callbacks for managers that inject into the page. The stream remains passively observed with `ReadableStream.tee()`.
+- **Safer clipboard capture.** Leaves `Clipboard.write()` untouched, captures primitive `writeText()` values, preserves the page-realm Promise contract, and suppresses native writes for exporter-generated synthetic Copy clicks.
+- **In-page PDF preview.** Replaces the Firefox `about:blank` popup with a sandboxed `srcdoc` iframe overlay. The overlay closes after a print attempt enters the print algorithm; if the browser silently skips printing, it remains available with an explicit retry control.
+- **Strict Sources matching retained.** Captured citations continue to require exact normalized question/answer matching and unambiguous citation signatures. Shopping data remains separate from formal Sources.
 
 ## v1.5.12
 
