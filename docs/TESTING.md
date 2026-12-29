@@ -21,7 +21,7 @@ npm run check
 | `test_visible_answers.mjs` | Visible/regenerated answer selection and unambiguous Sources attachment |
 | `test_shopping_diagnostics.mjs` | Passive shopping capture, signed association, rendering, diagnostics privacy |
 | `test_auto_sequential.mjs` | `GM_download` capability matrix, Blob URL cleanup, cancellation, ambiguity, failures, fallback wiring |
-| `test_pdf_preview_timeout.mjs` | Preview timeout lifecycle while a native print dialog is open |
+| `test_pdf_preview_timeout.mjs` | In-page preview timeout cleanup, automatic print handoff, and silent-return retry fallback |
 
 These tests use synthetic state. They do not prove live Brave capture, installed-manager behavior, or native dialogs.
 
@@ -49,6 +49,10 @@ Native behavior still requires manual testing:
 - Save As cancellation and continuation.
 - Browser print-to-PDF.
 - Mobile keyboard/viewport behavior on a physical device when relevant.
+
+**Manual verification reported for the private Candidate 4.3 build:** Firefox 150.0.3 with Tampermonkey 5.5.1. Answer capture, Brave Copy, Markdown/HTML export, shopping results, sequential Save As, and PDF printing were reported working. Both PDF profiles were saved; the automatic print path also worked with DevTools open. The production-metadata integration branch still needs a focused smoke test, and this report does not certify Chrome or Violentmonkey.
+
+The page bridge uses manager-specific metadata: Tampermonkey's `@sandbox JavaScript` for the Firefox userscript world, and Violentmonkey's `@inject-into page` for direct page-world injection. Verify the selected manager actually injects into the page realm when `exportFunction` is unavailable.
 
 ## Provenance rules
 
