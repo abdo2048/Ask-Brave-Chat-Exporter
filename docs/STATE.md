@@ -9,29 +9,32 @@
 - **GreasyFork:** script 561042, version 1.5.12
 - **Runtime body parity:** GitHub and GreasyFork bodies are identical after removing platform-specific metadata headers.
 
-## Release candidate
+## Integration candidate
 
 - **Version:** 1.5.13
-- **Status:** not published
-- **Branch:** `feature/opt-in-gm-download`
-- **SHA-256:** `18323af3a2b303dea3b0c35ba2e8f21e3317e8b3b55a72ca7071866024b7f2ff`
-- **Change:** opt-in `GM_download` sequencing with manual fallback and non-blocking ambiguous-result diagnostics.
+- **Status:** integration branch only; not published and not approved for release
+- **Branch:** `release/v1.5.13-integration`
+- **Base:** public `main` commit `a407200f1cda56edb27a6b856e175c9e7f1028a6`
+- **SHA-256:** pending final local verification of the integrated script
+- **Changes:** opt-in `GM_download` sequencing; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return.
+- **Manual verification reported:** private Candidate 4.3 on Firefox 150.0.3 / Tampermonkey 5.5.1 passed answer capture, Brave Copy, Markdown/HTML, shopping export, sequential downloads, and PDF printing. Reading and Print-friendly PDF were saved; automatic printing also worked with DevTools open. This is evidence for the test candidate, not a claim that the integrated production-metadata branch has completed the full browser matrix.
 
 ## Current behavior
 
-- Passive capture on `search.brave.com` and `safe.search.brave.com`.
-- Markdown, standalone HTML, and sandboxed browser print-to-PDF.
+- Passive capture on `search.brave.com` and `safe.search.brave.com`, using a page-realm fetch bridge and XHR fallback without additional Brave requests.
+- Markdown, standalone HTML, and sandboxed in-page browser print-to-PDF.
 - Cited Sources are included only when the visible answer match is unambiguous.
 - Shopping results are captured separately and rendered at matching answer positions.
 - Sequential downloads are opt-in, default off, and persisted independently per Brave origin.
 - Version 1.5.12 uses `@grant none` and the explicit **Continue to next file** gate.
-- The 1.5.13 release candidate uses `GM_download` when the selected manager/browser supports reliable automatic sequencing; unsupported combinations retain the manual gate.
+- The 1.5.13 integration candidate uses `GM_download` when the selected manager/browser supports reliable automatic sequencing; unsupported combinations retain the manual gate.
+- The Firefox capture bridge uses `exportFunction` when Tampermonkey places the script in its JavaScript sandbox, and direct callbacks when the manager injects into the page realm.
 
 ## Development status
 
 Repository consolidation is complete. The public repository is the development and product source of truth.
 
-The 1.5.13 release candidate adds opt-in automatic sequencing without changing the default native download path.
+The 1.5.13 integration candidate combines opt-in automatic sequencing with the manually verified Firefox page bridge and in-page PDF print fallback. The branch has not yet completed the full manager/browser verification matrix.
 
 ## Approved next work
 
@@ -50,4 +53,4 @@ The 1.5.13 release candidate adds opt-in automatic sequencing without changing t
 
 ## Verification baseline
 
-The 1.5.13 release candidate passes the offline Node regressions in `tests/`, including the automatic-sequencing capability matrix, Blob URL cleanup, ambiguity handling, detailed failures, and fallback wiring. Browser/print tests require additional local setup described in `docs/TESTING.md`.
+The public-main CI run at the integration base passed. The integrated branch's offline regressions and release checks must be run before review is complete. Manual verification reported for the private Candidate 4.3 build is recorded above; it is not a substitute for testing the production-metadata integration branch or the remaining manager/browser combinations.
