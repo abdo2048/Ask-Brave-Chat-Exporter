@@ -18,6 +18,20 @@ Version 1.5.12 uses `@grant none` and native browser downloads. Sequential mode 
 
 The candidate adds `@grant GM_download` and `@grant GM_info`. Automatic sequencing is opt-in and default off. Native downloads remain the default path when the option is disabled.
 
+## Page-realm bridge integration candidate
+
+The 1.5.13 integration candidate uses two manager-specific metadata directives:
+
+- `@sandbox JavaScript` asks Tampermonkey to provide `unsafeWindow` access. On Firefox this can use Tampermonkey's special userscript world, where page callbacks must be exported with Firefox's `exportFunction`; Tampermonkey documents raw page-context fallback on other browsers.
+- `@inject-into page` asks Violentmonkey to run in the page context. Violentmonkey has supported this directive since 2.10. The code uses direct callbacks only when it detects that it already shares the page realm; otherwise it requires `exportFunction`.
+
+These metadata paths are documented manager capabilities, not proof that every installed configuration works. The integrated production-metadata branch still needs manual checks in Tampermonkey + Chrome and Violentmonkey + Chrome/Firefox. If a manager cannot inject into the page and does not provide Firefox's `exportFunction`, passive API capture cannot be assumed to work.
+
+References:
+
+- https://www.tampermonkey.net/documentation.php?ext=hinc&q=sandbox
+- https://violentmonkey.github.io/api/metadata-block/
+
 ## Automatic-sequencing development evidence
 
 The opt-in `GM_download` implementation has been manually reported as follows:
