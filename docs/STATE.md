@@ -5,7 +5,7 @@
 - **Version:** 1.5.12
 - **GitHub release:** published 2026-12-12
 - **Canonical script:** `Ask-Brave-Chat-Exporter.js`
-- **SHA-256:** `a7e386d10238adb1ae5e2e36f8fd5e65c34f7426e558691861e01d91bd1a5409`
+- **SHA-256:** `75a6aab989312619d5b3738b8677b06d61066e4e2ba48b72cc02f4e5d4ea44e5`
 - **GreasyFork:** script 561042, version 1.5.12
 - **Runtime body parity:** GitHub and GreasyFork bodies are identical after removing platform-specific metadata headers.
 
@@ -15,7 +15,7 @@
 - **Status:** integration branch only; not published and not approved for release
 - **Branch:** `release/v1.5.13-integration`
 - **Base:** public `main` commit `a407200f1cda56edb27a6b856e175c9e7f1028a6`
-- **SHA-256:** `e4854b6cfa5af67e839c8f6b23b1261ee78a80e0b078b5a40db7bf303fe19997`
+- **SHA-256:** `a7e386d10238adb1ae5e2e36f8fd5e65c34f7426e558691861e01d91bd1a5409`
 - **Changes:** opt-in `GM_download` sequencing; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return.
 - **Manual verification reported:** private Candidate 4.3 on Firefox 150.0.3 / Tampermonkey 5.5.1 passed answer capture, Brave Copy, Markdown/HTML, shopping export, sequential downloads, and PDF printing. Reading and Print-friendly PDF were saved; automatic printing also worked with DevTools open. This is evidence for the test candidate, not a claim that the integrated production-metadata branch has completed the full browser matrix.
 
