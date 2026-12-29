@@ -19,7 +19,13 @@ function meta(name) {
 const version = meta('version');
 assert.ok(version && /^\d+\.\d+\.\d+$/.test(version), 'valid @version exists');
 assert.equal(meta('run-at'), 'document-start', '@run-at remains document-start');
+assert.equal(meta('name'), 'Ask Brave Chat Exporter', 'production userscript name is restored');
+assert.equal(meta('inject-into'), 'page', 'Violentmonkey injects the bridge into page context');
+assert.equal(meta('sandbox'), 'JavaScript', 'Tampermonkey uses its JavaScript sandbox for unsafeWindow access');
 assert.ok(source.includes(`SCRIPT_VERSION: '${version}'`), 'diagnostics version matches metadata');
+assert.ok(source.includes('function abxExportToPage(fn)'), 'page bridge supports Firefox exportFunction and same-realm injection');
+assert.ok(source.includes('function printHTMLInPageFrame(html)'), 'in-page PDF preview is present');
+assert.ok(!source.includes('function printHTMLInPopup('), 'obsolete popup-based PDF preview is absent');
 
 const matches = Array.from(metadata[1].matchAll(/^\/\/ @match\s+(.+)$/gm), match => match[1].trim());
 assert.deepEqual(matches, [
@@ -29,7 +35,7 @@ assert.deepEqual(matches, [
 
 const requires = Array.from(metadata[1].matchAll(/^\/\/ @require\s+(.+)$/gm), match => match[1].trim());
 const grants = Array.from(metadata[1].matchAll(/^\/\/ @grant\s+(.+)$/gm), match => match[1].trim());
-assert.deepEqual(grants, ['GM_download', 'GM_info'], 'runtime grants match the sequential-download implementation');
+assert.deepEqual(grants, ['GM_download', 'GM_info', 'unsafeWindow'], 'runtime grants match downloads and the page-realm bridge');
 assert.ok(requires.includes('https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js'), 'GitHub Marked dependency is pinned');
 assert.ok(requires.includes('https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js'), 'Highlight.js dependency is pinned');
 assert.ok(!/EXPERIMENTAL/i.test(meta('name') || ''), 'stable artifact is not labelled experimental');
