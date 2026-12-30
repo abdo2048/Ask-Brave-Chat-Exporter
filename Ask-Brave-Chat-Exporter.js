@@ -2268,23 +2268,29 @@ function printHTMLInPageFrame(html) {
                             }
                             previewWindow.removeEventListener('beforeprint', markBeforePrint);
                             const elapsedMs = Date.now() - startedAt;
+                            // Some Firefox iframe print paths open the native dialog but
+                            // do not deliver beforeprint to this listener. MDN documents
+                            // that print() blocks while the dialog is open. Treat a call
+                            // that blocks for a short minimum interval as having entered
+                            // the print flow; an immediate silent return still gets retry.
+                            const printFlowStarted = beforePrintFired || elapsedMs >= 250;
                             console.info('[ABX] PDF print attempt:', {
                                 source: attemptSource,
                                 beforeprint: beforePrintFired,
                                 elapsedMs,
+                                printFlowStarted,
                                 pageHasFocus: document.hasFocus(),
                                 visibilityState: document.visibilityState
                             });
 
-                            if (beforePrintFired) {
-                                // In Firefox, print() normally returns after the native
-                                // dialog closes. Keep the document alive until that point.
+                            if (printFlowStarted) {
+                                // Close after the native print call returns. In Firefox,
+                                // this is normally after the user saves or cancels.
                                 closePreview();
                             } else {
-                                // The browser returned without entering the print steps
-                                // (for example, if the frame was not fully active). Do
-                                // not destroy the document; let the user retry from a
-                                // trusted click after the Save As UI has settled.
+                                // An immediate return without beforeprint is the
+                                // best signal available that the browser silently
+                                // skipped printing (for example, due to an inactive frame).
                                 status.textContent = 'The browser did not start the Print dialog automatically. Click “Open print dialog” to retry.';
                                 status.style.display = 'grid';
                                 if (retryButton) retryButton.style.display = 'block';
