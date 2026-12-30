@@ -84,8 +84,10 @@ async function settleMicrotasks() {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 }
 
-function makeHarness(beforePrintResults) {
+function makeHarness(beforePrintResults, printDurations = []) {
   let nextTimerId = 0;
+  let fakeNow = 1000;
+  const FakeDate = { now: () => fakeNow };
   const timers = new Map();
   const created = [];
   const printCalls = [];
@@ -93,7 +95,7 @@ function makeHarness(beforePrintResults) {
 
   const context = vm.createContext({
     Promise,
-    Date,
+    Date: FakeDate,
     Error,
     String,
     Math,
@@ -129,6 +131,7 @@ function makeHarness(beforePrintResults) {
                 beforeprint: !!beforePrintResults[index],
                 loadTimeoutStillActive: [...timers.values()].some(item => item.delay === 20000)
               });
+              fakeNow += Number(printDurations[index] || 0);
               if (beforePrintResults[index]) this.dispatch('beforeprint');
             }
           };
@@ -192,4 +195,20 @@ function makeHarness(beforePrintResults) {
     'preview closes after retry enters the print algorithm');
 }
 
-console.log('PASS in-page PDF preview timeout cleanup, automatic print handoff, and silent-return retry fallback. Offline mocked-browser regression only.');
+
+// Case 3: Firefox may open and complete the native dialog without delivering
+// beforeprint to the iframe listener. A blocking print() call still counts as
+// successful; the false-positive retry screen must not remain.
+{
+  const h = makeHarness([false], [900]);
+  const pending = h.context.printHTMLInPageFrame(
+    '<html><head></head><body><div class="container"></div></body></html>'
+  );
+  await settleMicrotasks();
+  await pending;
+  assert.equal(h.printCalls.length, 1, 'automatic print is invoked once when beforeprint is absent');
+  assert.equal(h.body.children.length, 0,
+    'a print call that blocks long enough is treated as a completed print flow even without beforeprint');
+}
+
+console.log('PASS in-page PDF preview timeout cleanup, print handoff, delayed-return success detection, and immediate silent-return retry fallback. Offline mocked-browser regression only.');
