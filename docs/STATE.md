@@ -15,7 +15,7 @@
 - **Status:** integration branch only; not published and not approved for release
 - **Branch:** `release/v1.5.13-integration`
 - **Base:** public `main` commit `a407200f1cda56edb27a6b856e175c9e7f1028a6`
-- **SHA-256:** `a7e386d10238adb1ae5e2e36f8fd5e65c34f7426e558691861e01d91bd1a5409`
+- **SHA-256:** `a0a00940fdee5cad3facfbc653881039a131356aadc065e61edc1239e5b07618`
 - **Changes:** opt-in `GM_download` sequencing; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return.
 - **Manual verification reported:** private Candidate 4.3 on Firefox 150.0.3 / Tampermonkey 5.5.1 passed answer capture, Brave Copy, Markdown/HTML, shopping export, sequential downloads, and PDF printing. Reading and Print-friendly PDF were saved; automatic printing also worked with DevTools open. This is evidence for the test candidate, not a claim that the integrated production-metadata branch has completed the full browser matrix.
 
