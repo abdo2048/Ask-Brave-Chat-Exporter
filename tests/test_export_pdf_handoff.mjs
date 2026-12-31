@@ -49,8 +49,9 @@ function makeHarness({ canTrackDownloads = false } = {}) {
       if (!waitForCompletion) return Promise.resolve({});
       return new Promise(resolve => downloadResolvers.push(() => resolve({})));
     },
-    printHTMLInPageFrame() {
+    printHTMLInPageFrame(html, suggestedFilename) {
       events.push('print-pdf');
+      events.push('print-filename:' + suggestedFilename);
       return new Promise(resolve => {
         releasePrint = () => {
           events.push('print-complete');
@@ -116,6 +117,8 @@ async function flushMicrotasks() {
   await flushMicrotasks();
   assert.ok(h.events.includes('print-pdf'),
     'PDF printing starts after the HTML completion callback');
+  assert.ok(h.events.includes('print-filename:chat'),
+    'PDF print receives the same sanitized export title used by companion filenames');
   h.releasePrint();
   await pending;
 }
