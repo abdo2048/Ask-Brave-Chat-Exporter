@@ -119,6 +119,12 @@ const vmChromeFailure = vmChrome.sandbox.downloadFile('fail', 'fail.md', 'text/m
 vmChrome.calls[0].onerror({ error: 'not_succeeded' });
 await assert.rejects(vmChromeFailure, /not_succeeded/, 'Violentmonkey bare not_succeeded remains fatal');
 
+assert.ok(source.includes('Download files one at a time'), 'sequential option uses an action-oriented label');
+assert.ok(source.includes('Where supported, the next Save As prompt opens after the current download finishes.'), 'sequential option has concise helper copy');
+assert.ok(source.includes('Compatibility and PDF behavior'), 'manager requirements and PDF behavior are grouped in a disclosure');
+assert.ok(source.includes('Settings | Backup → Use browser download API'), 'Violentmonkey setting breadcrumb matches its sidebar');
+assert.ok(!source.includes('Settings → Backup → Use browser download API'), 'stale Violentmonkey setting path is absent');
+assert.ok(!source.includes('Wait for each Save As dialog'), 'ambiguous sequential setting label is absent');
 assert.ok(source.includes('manualSequentialDownloads && previousDownloadFilename'), 'manual fallback is wired into export flow');
 assert.ok(source.includes('Automatic Save As completion is unavailable in this manager/browser mode.'), 'manual fallback explains why a Continue step is required');
 assert.ok(source.includes('[ABX] Download sequencing capability:'), 'runtime diagnostics explain the selected download path');
