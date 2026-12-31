@@ -1927,9 +1927,18 @@ function showExportDialog() {
         <div class="export-dialog-sequential" role="group" aria-labelledby="sequential-download-label" aria-describedby="sequential-download-help">
             <label class="export-dialog-option" for="sequential-downloads">
                 <input type="checkbox" id="sequential-downloads" ${loadSequentialDownloads() ? 'checked' : ''}>
-                <span id="sequential-download-label">Wait for each Save As dialog</span>
+                <span class="export-dialog-sequential-copy">
+                    <strong id="sequential-download-label">Download files one at a time</strong>
+                    <small id="sequential-download-help">Where supported, the next Save As prompt opens after the current download finishes. Otherwise, use Continue to next file.</small>
+                </span>
             </label>
-            <p id="sequential-download-help" class="export-dialog-hint">Off by default. Automatic sequencing requires the manager's Browser API download mode. In Tampermonkey, select Browser API mode. In Violentmonkey, enable Settings → Backup → Use browser download API and grant the downloads permission; automatic sequencing is available on Chromium. Violentmonkey on Firefox uses a tab-based download path, so it keeps the Continue to next file step even when Browser API is selected. Other unsupported modes use the same manual step because they cannot reliably detect when Save As closes. With PDF and other formats, supported modes wait for companion downloads before printing even when this option is off: off keeps multiple files parallel; on serializes them. Without reliable callbacks, PDF prints first and downloads start afterward. When off for non-PDF exports, ordinary browser downloads are used.</p>
+            <details class="export-dialog-sequential-details">
+                <summary class="export-dialog-summary">Compatibility and PDF behavior</summary>
+                <div class="export-dialog-sequential-info">
+                    <p>Automatic sequencing requires Browser API mode. In Tampermonkey, select Browser API. In Violentmonkey on Chromium, open Settings | Backup → Use browser download API and grant the downloads permission. Violentmonkey on Firefox and other unsupported modes use the manual Continue to next file step.</p>
+                    <p>When PDF is selected with Markdown or HTML, supported modes wait for companion downloads before opening the print dialog. With this option off, companion files can start in parallel; with it on, they start one at a time. Without reliable completion callbacks, PDF printing opens first and downloads follow.</p>
+                </div>
+            </details>
         </div>
 
         <details id="capture-method-block" class="export-dialog-field" aria-labelledby="capture-method-label" aria-describedby="capture-method-help capture-method-note">
@@ -4866,8 +4875,15 @@ function injectDialogCSS() {
 }
 .export-dialog-html-print, .export-dialog-pdf-profile { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--abx-dialog-border); }
 .export-dialog-sequential { margin: 0 0 18px; padding: 12px; border: 1px solid var(--abx-dialog-border); border-radius: 8px; background: var(--abx-dialog-surface-muted); }
-.export-dialog-sequential .export-dialog-option { min-height: 36px; font-weight: 600; }
-.export-dialog-sequential .export-dialog-hint { margin: 4px 0 0; }
+.export-dialog-sequential .export-dialog-option { align-items: flex-start; gap: 10px; min-height: 36px; }
+.export-dialog-sequential .export-dialog-option input { margin-top: 2px; }
+.export-dialog-sequential-copy { display: flex; flex: 1 1 auto; flex-direction: column; gap: 3px; min-width: 0; }
+.export-dialog-sequential-copy strong { color: var(--abx-dialog-text); font-size: 14px; line-height: 1.3; }
+.export-dialog-sequential-copy small { color: var(--abx-dialog-muted); font-size: 12px; font-weight: 400; line-height: 1.4; }
+.export-dialog-sequential-details { margin: 8px 0 0 28px; }
+.export-dialog-sequential-details > summary { color: var(--abx-dialog-accent); cursor: pointer; font-size: 12px; line-height: 1.4; }
+.export-dialog-sequential-info { margin-top: 6px; color: var(--abx-dialog-muted); font-size: 12px; line-height: 1.45; }
+.export-dialog-sequential-info p + p { margin-top: 6px; }
 .export-dialog-html-print[hidden], .export-dialog-pdf-profile[hidden] { display: none !important; }
 .export-dialog-html-print .export-dialog-label, .export-dialog-pdf-profile .export-dialog-label { margin-bottom: 7px; }
 .export-dialog-option--sources { margin-top: 0; font-size: 13px; }
