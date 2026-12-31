@@ -42,7 +42,8 @@ The table below records earlier development experiments on the listed manager ve
 |---|---|---|---|
 | Firefox 150.0.3 / Tampermonkey 5.5.1 | HTML + PDF, Markdown + HTML + PDF, Sequential OFF and ON, print-preview close | Passed | Integrated candidate; this is one verified configuration |
 | Chrome / Tampermonkey | PDF suggested filename and restoration of Brave tab title after the filename fix | Reported working | Focused PDF-path check; versions/logs not supplied |
-| Violentmonkey / browser not recorded | Sequential downloads with option ON | Manual Continue handoff observed | Browser and `GM_info.downloadMode` not recorded; cannot classify as a defect or an expected fallback yet |
+| Google Chrome / Violentmonkey | Sequential downloads with option ON | Automatic sequencing reported working | Console confirmed `downloadMode: "browser"`, `supported: true`, and `browser-api-completion-callbacks`; exact versions not supplied |
+| Firefox / Violentmonkey | Sequential downloads with option ON | Manual Continue fallback | Expected limitation of Violentmonkey's current Firefox tab-download path; automatic Save As closure is not exposed |
 
 The opt-in `GM_download` implementation has been manually reported as follows:
 
@@ -67,7 +68,7 @@ When a manager/browser combination cannot provide a reliable completion callback
 
 ## Violentmonkey + Firefox limitation
 
-Violentmonkey routes Firefox downloads through an in-tab path rather than `browser.downloads` on supported Firefox versions. Its completion callback therefore cannot safely sequence native Save As dialogs. The exporter deliberately uses the manual Continue step rather than arbitrary delays. This is expected behavior, not a regression.
+Violentmonkey routes Firefox downloads through an in-tab path rather than `browser.downloads` on supported Firefox versions. Its `GM_download` completion callback follows the userscript manager's in-tab handoff rather than a browser-download completion event, so it cannot safely tell the exporter when a native Save As dialog closes. The exporter deliberately uses the manual Continue step rather than arbitrary delays. This is an implementation limitation of the manager/browser integration, not a defect in the exporter's sequencing state machine.
 
 For Chromium, use the Browser API option described above. The candidate logs `[ABX] Download sequencing capability` with the detected manager, browser, mode, and fallback reason whenever the sequential setting or PDF co-export ordering makes the capability relevant.
 
