@@ -47,6 +47,12 @@ A bare Tampermonkey/Chromium `not_succeeded` result is ambiguous. The release ca
 
 These results apply to the experimental implementation and are not a claim that the current 1.5.12 release contains automatic sequencing.
 
+## PDF co-export ordering
+
+When PDF is selected with Markdown and/or HTML, managers with a verified Save As completion callback use `GM_download` for the companion files and wait for each completion before invoking native printing. This safety sequencing applies even when the optional sequential-download setting is off, because starting print while a Save As dialog is unresolved can cause the browser to return from `print()` without entering the print flow.
+
+When a manager/browser combination cannot provide a reliable completion callback, the exporter opens the PDF print flow first and starts ordinary browser downloads after the print call returns. This avoids introducing another manual PDF confirmation step. The sequential-download setting still controls sequencing among multiple non-PDF downloads; unsupported combinations retain the documented manual fallback when that option is explicitly enabled.
+
 ## Violentmonkey + Firefox limitation
 
 Violentmonkey does not expose a reliable native Save As completion signal in Firefox. Newer source routes Firefox downloads through an in-tab anchor path even when the Browser API setting is enabled. The exporter therefore uses manual Continue rather than arbitrary delays.

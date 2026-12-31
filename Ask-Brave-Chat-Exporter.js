@@ -1929,7 +1929,7 @@ function showExportDialog() {
                 <input type="checkbox" id="sequential-downloads" ${loadSequentialDownloads() ? 'checked' : ''}>
                 <span id="sequential-download-label">Wait for each Save As dialog</span>
             </label>
-            <p id="sequential-download-help" class="export-dialog-hint">Off by default. With Tampermonkey Browser API or Violentmonkey on Chromium, each Save As dialog starts after the previous download completes. Other managers/browsers use the Continue to next file popup because they cannot reliably detect when a native Save As dialog closes. When disabled, downloads use native browser behavior and may open together or be queued by the browser. PDF keeps its print-preview flow.</p>
+            <p id="sequential-download-help" class="export-dialog-hint">Off by default. With Tampermonkey Browser API or Violentmonkey on Chromium, selected downloads can be sequenced automatically. Other managers/browsers use the Continue to next file step when sequential downloads are enabled because they cannot reliably detect when a native Save As dialog closes. When PDF is selected with other formats, supported managers automatically wait for downloads to finish before printing, even when this option is off. On managers without a reliable completion callback, PDF prints first and ordinary downloads start afterward. Other downloads use native browser behavior when this option is disabled.</p>
         </div>
 
         <details id="capture-method-block" class="export-dialog-field" aria-labelledby="capture-method-label" aria-describedby="capture-method-help capture-method-note">
@@ -2384,8 +2384,16 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
         abxUpdateExportDiagnostics(diagnosticAttempt, conversation);
 
         const chatUrl = getCurrentChatURL();
-        const automaticSequentialDownloads = sequentialDownloads && abxCanUseAutomaticSequentialDownloads();
+        const canTrackDownloadCompletion = abxCanUseAutomaticSequentialDownloads();
+        const automaticSequentialDownloads = sequentialDownloads && canTrackDownloadCompletion;
+        // A PDF print dialog must not be opened while a native Save As dialog
+        // is still active. When PDF is co-selected with downloads, use the
+        // manager's completion callback before printing, even if the optional
+        // sequential-download setting is off.
+        const automaticPdfDownloads = !!pdfMode && !!(exportMd || exportHtml) && canTrackDownloadCompletion;
+        const useAutomaticDownloads = automaticSequentialDownloads || automaticPdfDownloads;
         const manualSequentialDownloads = sequentialDownloads && !automaticSequentialDownloads;
+        const printPdfBeforeDownloads = !!pdfMode && !automaticPdfDownloads;
         let previousDownloadFilename = null;
         let cancelledDownloads = 0;
         let ambiguousDownloads = 0;
@@ -2394,13 +2402,24 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             if (downloadResult.cancelled) cancelledDownloads += 1;
             else if (downloadResult.ambiguous) ambiguousDownloads += 1;
         };
+        const printPdf = async () => {
+            failureCategory = 'pdf-preview';
+            updateOverlay(pdfMode === 'reading' ? 'Preparing reading PDF preview...' : 'Preparing print PDF preview...');
+            const pdfHTML = generateHTML(title, conversation, usedMode, sourcesInPrint, { pdfMode: pdfMode, chatUrl: chatUrl });
+            if (!pdfHTML) throw new Error('PDF preview HTML could not be generated.');
+            await printHTMLInPageFrame(pdfHTML);
+        };
+        // If this manager cannot report completion of a Save As operation,
+        // print first. The native print dialog then closes before ordinary
+        // browser downloads are started, so the two dialog types never race.
+        if (printPdfBeforeDownloads) await printPdf();
         if (exportMd) {
             failureCategory = 'markdown-export';
             updateOverlay('Generating Markdown...');
             const md = generateMarkdown(title, conversation, usedMode, chatUrl);
             const mdFilename = sanitizeFilename(title) + '.md';
             previousDownloadFilename = mdFilename;
-            const downloadResult = await downloadFile(md, mdFilename, 'text/markdown', automaticSequentialDownloads);
+            const downloadResult = await downloadFile(md, mdFilename, 'text/markdown', useAutomaticDownloads);
             handleDownloadResult(downloadResult);
         }
         if (exportHtml) {
@@ -2412,28 +2431,13 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
                 if (manualSequentialDownloads && previousDownloadFilename) {
                     await abxWaitForNextDownload(previousDownloadFilename, htmlFilename);
                 }
-                const downloadResult = await downloadFile(html, htmlFilename, 'text/html', automaticSequentialDownloads);
+                const downloadResult = await downloadFile(html, htmlFilename, 'text/html', useAutomaticDownloads);
                 handleDownloadResult(downloadResult);
                 previousDownloadFilename = htmlFilename;
             }
         }
-        if (pdfMode) {
-            // Anchor-based downloads do not expose a reliable Save As completion
-            // signal. When one of those downloads precedes PDF, let the user
-            // confirm that its browser dialog has been handled before printing.
-            // Automatic GM_download sequencing already waits for its callback.
-            if (previousDownloadFilename && !automaticSequentialDownloads) {
-                await abxWaitForNextDownload(
-                    previousDownloadFilename,
-                    'PDF print preview',
-                    'Continue to PDF print preview'
-                );
-            }
-            failureCategory = 'pdf-preview';
-            updateOverlay(pdfMode === 'reading' ? 'Preparing reading PDF preview...' : 'Preparing print PDF preview...');
-            const pdfHTML = generateHTML(title, conversation, usedMode, sourcesInPrint, { pdfMode: pdfMode, chatUrl: chatUrl });
-            if (!pdfHTML) throw new Error('PDF preview HTML could not be generated.');
-            await printHTMLInPageFrame(pdfHTML);
+        if (pdfMode && !printPdfBeforeDownloads) {
+            await printPdf();
         }
 
         diagnosticAttempt.counts.cancelledDownloads = cancelledDownloads;

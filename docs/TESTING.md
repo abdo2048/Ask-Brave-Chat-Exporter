@@ -22,7 +22,7 @@ npm run check
 | `test_shopping_diagnostics.mjs` | Passive shopping capture, signed association, rendering, diagnostics privacy |
 | `test_auto_sequential.mjs` | `GM_download` capability matrix, Blob URL cleanup, cancellation, ambiguity, failures, fallback wiring |
 | `test_pdf_preview_timeout.mjs` | In-page preview timeout cleanup, automatic print handoff, and silent-return retry fallback |
-| `test_export_pdf_handoff.mjs` | Manual handoff between anchor-based downloads and PDF printing, PDF-only behavior, and automatic-sequencing bypass |
+| `test_export_pdf_handoff.mjs` | Automatic completion-aware downloads before PDF, print-first fallback without callbacks, PDF-only behavior, and unchanged non-PDF downloads |
 
 These tests use synthetic state. They do not prove live Brave capture, installed-manager behavior, or native dialogs.
 
@@ -48,7 +48,7 @@ Native behavior still requires manual testing:
 - Violentmonkey + Chrome.
 - Violentmonkey + Firefox fallback.
 - Save As cancellation and continuation.
-- Browser print-to-PDF, including HTML/Markdown + PDF with sequential downloads both enabled and disabled; confirm the manual PDF continuation appears when automatic completion tracking is unavailable.
+- Browser print-to-PDF with HTML/Markdown co-exports and sequential downloads both enabled and disabled. Confirm supported managers finish companion downloads before print; managers without a reliable completion callback open PDF printing first and start downloads afterward. No PDF-specific continuation prompt should appear.
 - Mobile keyboard/viewport behavior on a physical device when relevant.
 
 **Manual verification reported for the private Candidate 4.3 build:** Firefox 150.0.3 with Tampermonkey 5.5.1. Answer capture, Brave Copy, Markdown/HTML export, shopping results, sequential Save As, and PDF printing were reported working. Both PDF profiles were saved; the automatic print path also worked with DevTools open. The production-metadata integration branch still needs a focused smoke test, and this report does not certify Chrome or Violentmonkey.
