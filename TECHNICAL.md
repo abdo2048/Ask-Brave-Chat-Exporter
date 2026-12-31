@@ -1,6 +1,6 @@
 # Ask Brave Chat Exporter — Technical Overview
 
-This note summarizes the behavior of the v1.5.12 userscript for users and contributors.
+This note documents the v1.5.13 integration candidate. The published v1.5.12 release remains unchanged until the candidate is approved and published.
 
 ## Where it runs
 
@@ -33,9 +33,11 @@ The two PDF profiles use a sandboxed browser print preview. After validating the
 
 Reading PDF adds a top/side inset to its printed Contents page and keeps eligible compact heading/table groups with 1–8 body rows together when they fit. Larger and oversized tables can still fragment across pages with repeated headers. Print-friendly PDF and downloaded-HTML print styling remain separate.
 
-Theme, typography, format, print, and export preferences are saved locally. **Sequential downloads** is off on first use and its checked/unchecked choice is saved per page origin, so `search.brave.com` and `safe.search.brave.com` remember separate values. The published v1.5.12 artifact retains `@grant none`; the unpublished v1.5.13 integration candidate adds `GM_download`, `GM_info`, and `unsafeWindow`.
+Theme, typography, format, print, and export preferences are saved locally. **Sequential downloads** is off on first use and its checked/unchecked choice is saved per page origin, so `search.brave.com` and `safe.search.brave.com` remember separate values. The published v1.5.12 artifact retains `@grant none`; the unpublished v1.5.13 integration candidate adds `GM_download`, `GM_info`, `unsafeWindow`, and manager-specific page-realm metadata.
 
-When Markdown and HTML are both selected with sequential mode enabled, the integration candidate uses `GM_download` completion callbacks when the manager exposes reliable Browser API semantics; unsupported environments keep the explicit **Continue to next file** handoff. It does not infer Save As closure from arbitrary delays. PDF uses a sandboxed in-page `srcdoc` iframe and the browser's native print dialog. If the browser returns without entering the print algorithm, the preview stays open and exposes a retry control. Marked is pinned to version 15.0.12 and Highlight.js to 11.11.1.
+For PDF co-exports, managers with reliable completion callbacks use `GM_download` for companion files and wait for completion before native printing. The sequential setting retains its distinct meaning: OFF starts multiple companion downloads in parallel and waits for all callbacks; ON starts the next only after the preceding callback. With one companion file, both settings naturally wait for that file before printing. If a manager/browser cannot report reliable completion, the exporter starts the PDF print flow first and starts ordinary downloads after that flow returns; the selected setting still controls how multiple downloads behave. No PDF-specific confirmation popup is added.
+
+PDF uses a sandboxed in-page `srcdoc` iframe and the browser's native print dialog. The frame and document are focused before printing, and the exporter waits for the preview to render before invoking print. If the browser returns without entering the print algorithm, the preview stays open and exposes an explicit retry control. Marked is pinned to version 15.0.12 and Highlight.js to 11.11.1.
 
 ## Privacy and safety notes
 

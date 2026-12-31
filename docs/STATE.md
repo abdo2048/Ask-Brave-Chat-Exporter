@@ -17,7 +17,7 @@
 - **Base:** public `main` commit `a407200f1cda56edb27a6b856e175c9e7f1028a6`
 - **SHA-256:** `0e03f4f59fcd34f3101add7f817706c1c1c1def07d8ceb0286f1450527fb4d23`
 - **Changes:** opt-in `GM_download` sequencing; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return; callback-aware companion downloads before PDF when supported, preserving parallel-vs-sequential semantics; PDF-first ordering when reliable download completion cannot be observed.
-- **Manual verification reported:** private Candidate 4.3 on Firefox 150.0.3 / Tampermonkey 5.5.1 passed answer capture, Brave Copy, Markdown/HTML, shopping export, sequential downloads, and PDF printing. Reading and Print-friendly PDF were saved; automatic printing also worked with DevTools open. This is evidence for the test candidate, not a claim that the integrated production-metadata branch has completed the full browser matrix.
+- **Manual verification reported:** the integrated v1.5.13 candidate on Firefox 150.0.3 / Tampermonkey 5.5.1 passed HTML + PDF with Sequential OFF, Markdown + HTML + PDF with Sequential OFF and ON, automatic preview closure after successful print, and the expected `GM_download` completion callbacks. Logs confirmed parallel Markdown/HTML completion when OFF and successful `beforeprint` entry. This is one verified browser/manager configuration, not certification of the full compatibility matrix. Earlier private Candidate 4.3 checks also covered answer capture, Brave Copy, shopping export, both PDF profiles, and PDF printing.
 
 ## Current behavior
 

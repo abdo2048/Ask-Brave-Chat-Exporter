@@ -25,7 +25,7 @@ The 1.5.13 integration candidate uses two manager-specific metadata directives:
 - `@sandbox JavaScript` asks Tampermonkey to provide `unsafeWindow` access. On Firefox this can use Tampermonkey's special userscript world, where page callbacks must be exported with Firefox's `exportFunction`; Tampermonkey documents raw page-context fallback on other browsers.
 - `@inject-into page` asks Violentmonkey to run in the page context. Violentmonkey has supported this directive since 2.10. The code uses direct callbacks only when it detects that it already shares the page realm; otherwise it requires `exportFunction`.
 
-These metadata paths are documented manager capabilities, not proof that every installed configuration works. The integrated production-metadata branch still needs manual checks in Tampermonkey + Chrome and Violentmonkey + Chrome/Firefox. If a manager cannot inject into the page and does not provide Firefox's `exportFunction`, passive API capture cannot be assumed to work.
+These metadata paths are documented manager capabilities, not proof that every installed configuration works. The integrated candidate has been manually tested in Firefox 150.0.3 with Tampermonkey 5.5.1. Tampermonkey + Chrome and Violentmonkey + Chrome/Firefox remain unverified for this exact integration build. If a manager cannot inject into the page and does not provide Firefox's `exportFunction`, passive API capture cannot be assumed to work.
 
 References:
 

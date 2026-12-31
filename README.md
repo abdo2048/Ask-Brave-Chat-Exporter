@@ -45,7 +45,7 @@
 ### Core
 
 - **Multi-format export** — select Markdown (`.md`), HTML (`.html`), PDF, or combine them in one export action.
-- **Sequential downloads** — optional and off on first use; the choice is remembered separately on standard Brave Search and Safe Search. When supported, Markdown and HTML downloads use `GM_download` callbacks so each Save As dialog starts after the previous download finishes. Unsupported manager/browser combinations use the explicit **Continue to next file** fallback. PDF keeps its print-preview flow.
+- **Sequential downloads** — optional and off on first use; the choice is remembered separately on standard Brave Search and Safe Search. For non-PDF exports, it controls whether multiple Save As dialogs are serialized. For PDF co-exports, supported managers wait for companion downloads before printing: OFF starts multiple files in parallel and waits for all of them; ON completes them one at a time. If completion callbacks are unavailable, PDF printing runs first and downloads start afterward.
 - **Two PDF profiles** — Reading keeps screen-scale type, light reader surfaces, available cited Sources, and captured shopping results. Print-friendly uses smaller print-scale type and hides Sources and shopping cards. Both open a sandboxed browser print preview for Save as PDF.
 - **Three capture methods** — Auto, API only, or Clipboard only.
 - **Custom export titles.**
@@ -116,7 +116,7 @@ Install **Tampermonkey** (recommended) or **Violentmonkey**:
 1. Open an Ask conversation directly at [search.brave.com/ask](https://search.brave.com/ask) or [safe.search.brave.com/ask](https://safe.search.brave.com/ask), or start on either Brave Search page and use a search-result follow-up to enter Ask.
 2. Click the **💾 Export** button in the bottom-right. It may appear on the search page and remains available through the transition; no refresh is needed.
 3. Choose formats, PDF profile if needed, capture method, export title, fonts, and print options.
-4. Click **Export selected formats**. If PDF is selected, use **Save as PDF** in the browser print dialog. When **Sequential downloads** is on, supported environments start each file after the previous download finishes; other environments show **Continue to next file** between files.
+4. Click **Export selected formats**. If PDF is selected, use **Save as PDF** in the browser print dialog. With PDF and other formats selected, supported managers finish companion downloads before printing. **Sequential downloads** controls whether multiple companion files run in parallel (off) or one at a time (on); managers without completion callbacks print first, then start the ordinary downloads.
 
 ## 🛑 Notes
 
@@ -131,7 +131,7 @@ If the browser asks for clipboard access, choose **Allow** when you want to expo
 | Option | What it does |
 |---|---|
 | **Formats** | Select Markdown, HTML, PDF, or any combination. Markdown and HTML download as files; PDF opens the browser print preview. |
-| **Sequential downloads** | Off on first use; your choice is remembered separately on each Brave Search host. When Markdown and HTML are both selected, the first file starts, then **Continue to next file** starts the second. The option does not detect native Save As dialog closure. |
+| **Sequential downloads** | Off on first use; your choice is remembered separately on each Brave Search host. For multiple non-PDF downloads, on serializes them and off keeps native/parallel behavior. For PDF co-exports, supported managers always wait for companion downloads before printing: off starts multiple files in parallel and waits for all callbacks; on starts the next only after the previous callback. Without reliable callbacks, PDF prints first and ordinary downloads follow the selected setting. |
 | **PDF profile** | Choose Reading or Print-friendly for exporter-generated PDF. HTML print options do not affect these profiles. |
 | **Capture method** | Choose Auto, API only, or Clipboard only. Checking answers may change clipboard contents and take longer on long chats. |
 | **Include Sources when printing HTML** | Applies only to Ctrl+P from downloaded HTML; it does not change the screen view or direct PDF profiles. |
@@ -209,7 +209,7 @@ The exporter validates the sandboxed preview document before waiting for fonts a
 
 See [CHANGELOG.md](CHANGELOG.md) for public release history:
 
-- **v1.5.13 (integration candidate; not published)** — opt-in automatic sequential downloads, Firefox page-realm capture/clipboard bridge, and sandboxed in-page PDF preview with a retry fallback.
+- **v1.5.13 (integration candidate; not published)** — manager-aware download completion, parallel-versus-sequential companion downloads for PDF co-exports, Firefox page-realm capture/clipboard bridge, and sandboxed in-page PDF preview with an automatic close/retry fallback.
 - **v1.5.12** — remembers the optional Sequential downloads choice separately per Brave Search host, while retaining the explicit Continue gate and the `@grant none` release flow.
 - **v1.5.11** — preserves raw multiline question text; improves the PDF preview wait lifecycle and Reading layout while retaining long-table fragmentation and repeated headers.
 - **v1.5.10** — Search-to-Ask continuity across standard and Safe Search, with a version bump so managers can offer the update.
