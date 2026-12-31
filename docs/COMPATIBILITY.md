@@ -49,9 +49,9 @@ These results apply to the experimental implementation and are not a claim that 
 
 ## PDF co-export ordering
 
-When PDF is selected with Markdown and/or HTML, managers with a verified Save As completion callback use `GM_download` for the companion files and wait for each completion before invoking native printing. This safety sequencing applies even when the optional sequential-download setting is off, because starting print while a Save As dialog is unresolved can cause the browser to return from `print()` without entering the print flow.
+When PDF is selected with Markdown and/or HTML, managers with a verified Save As completion callback use `GM_download` for companion files and wait for them all to finish before invoking native printing. The optional sequential-download setting still controls how multiple companion downloads are launched: OFF starts them in parallel and waits for all callbacks; ON starts the next only after the preceding callback. A single companion download is naturally completed before printing regardless of the setting.
 
-When a manager/browser combination cannot provide a reliable completion callback, the exporter opens the PDF print flow first and starts ordinary browser downloads after the print call returns. This avoids introducing another manual PDF confirmation step. The sequential-download setting still controls sequencing among multiple non-PDF downloads; unsupported combinations retain the documented manual fallback when that option is explicitly enabled.
+When a manager/browser combination cannot provide a reliable completion callback, the exporter opens the PDF print flow first and starts ordinary browser downloads after the print call returns. The sequential-download setting still controls sequencing among those non-PDF downloads; unsupported combinations retain the documented manual fallback when that option is explicitly enabled.
 
 ## Violentmonkey + Firefox limitation
 

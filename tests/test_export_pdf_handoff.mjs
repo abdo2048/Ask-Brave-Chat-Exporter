@@ -91,78 +91,122 @@ async function flushMicrotasks() {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 }
 
-// Case 1: HTML + PDF, sequential option OFF, manager supports reliable
-// completion callbacks. The HTML Save As operation must finish before print.
+// Case 1: One companion download + PDF, Sequential OFF. Wait for its Save As
+// operation to finish before opening the print dialog.
 {
   const h = makeHarness({ canTrackDownloads: true });
   const pending = h.sandbox.startExport(
     'chat', false, true, 'auto', true, 'printing', 'printing', false, false
   );
   await flushMicrotasks();
-
   assert.ok(h.events.includes('download:chat.html:wait=true'),
-    'PDF co-export uses the completion-aware download API even when sequential mode is off');
+    'PDF co-export uses completion-aware download for its one companion file');
   assert.ok(!h.events.includes('print-pdf'),
-    'PDF printing does not start while the HTML Save As operation is pending');
-  assert.ok(!h.events.some(value => value.startsWith('manual-download-step:')),
-    'no manual continuation popup is used');
+    'PDF printing waits for the companion download to complete');
 
   h.resolveNextDownload();
   await flushMicrotasks();
   assert.ok(h.events.includes('print-pdf'),
-    'PDF printing starts after the HTML download completion callback');
+    'PDF printing starts after the HTML completion callback');
   h.releasePrint();
   await pending;
 }
 
-// Case 2: Markdown + HTML + PDF, sequential option OFF. Supported managers
-// complete each selected download before starting the next and before printing.
+// Case 2: Markdown + HTML + PDF, Sequential OFF. Launch both companion
+// downloads in parallel but wait for both before native PDF printing.
 {
   const h = makeHarness({ canTrackDownloads: true });
   const pending = h.sandbox.startExport(
     'chat', true, true, 'auto', true, 'printing', 'printing', false, false
   );
   await flushMicrotasks();
-  assert.ok(h.events.includes('download:chat.md:wait=true'), 'Markdown uses completion-aware download');
-  assert.ok(!h.events.some(value => value.startsWith('download:chat.html:')),
-    'HTML waits until Markdown Save As completes');
-  assert.ok(!h.events.includes('print-pdf'), 'PDF waits until both downloads complete');
+  assert.ok(h.events.includes('download:chat.md:wait=true'), 'Markdown uses GM_download');
+  assert.ok(h.events.includes('download:chat.html:wait=true'),
+    'HTML starts without waiting for Markdown when Sequential is OFF');
+  assert.equal(h.events.includes('print-pdf'), false,
+    'PDF waits while both Save As operations are unresolved');
 
   h.resolveNextDownload();
   await flushMicrotasks();
-  assert.ok(h.events.includes('download:chat.html:wait=true'), 'HTML starts after Markdown completes');
-  assert.ok(!h.events.includes('print-pdf'), 'PDF still waits for HTML completion');
-
+  assert.equal(h.events.includes('print-pdf'), false,
+    'PDF still waits for the second companion download');
   h.resolveNextDownload();
   await flushMicrotasks();
-  assert.ok(h.events.includes('print-pdf'), 'PDF starts after all companion downloads complete');
+  assert.ok(h.events.includes('print-pdf'),
+    'PDF starts only after both parallel downloads complete');
   h.releasePrint();
   await pending;
-  assert.ok(!h.events.some(value => value.startsWith('manual-download-step:')),
-    'no manual continuation popup is used on the supported manager');
 }
 
-// Case 3: The manager cannot report Save As completion. Print first, then start
-// ordinary downloads, so the native print dialog never overlaps a download dialog.
+// Case 3: Markdown + HTML + PDF, Sequential ON. The optional setting
+// serializes the companion downloads before PDF printing.
+{
+  const h = makeHarness({ canTrackDownloads: true });
+  const pending = h.sandbox.startExport(
+    'chat', true, true, 'auto', true, 'printing', 'printing', false, true
+  );
+  await flushMicrotasks();
+  assert.ok(h.events.includes('download:chat.md:wait=true'), 'Markdown starts first');
+  assert.equal(h.events.some(value => value.startsWith('download:chat.html:')), false,
+    'HTML waits for Markdown');
+  assert.equal(h.events.includes('print-pdf'), false, 'PDF waits for both downloads');
+
+  h.resolveNextDownload();
+  await flushMicrotasks();
+  assert.ok(h.events.includes('download:chat.html:wait=true'), 'HTML starts after Markdown');
+  assert.equal(h.events.includes('print-pdf'), false, 'PDF still waits for HTML');
+
+  h.resolveNextDownload();
+  await flushMicrotasks();
+  assert.ok(h.events.includes('print-pdf'), 'PDF starts after the second download completes');
+  h.releasePrint();
+  await pending;
+}
+
+// Case 4: Without completion callbacks, PDF prints first. Sequential OFF
+// preserves parallel ordinary downloads after the print flow returns.
 {
   const h = makeHarness({ canTrackDownloads: false });
   const pending = h.sandbox.startExport(
-    'chat', false, true, 'auto', true, 'printing', 'printing', false, false
+    'chat', true, true, 'auto', true, 'printing', 'printing', false, false
   );
   await flushMicrotasks();
-  assert.ok(h.events.includes('print-pdf'), 'PDF is opened first when completion callbacks are unavailable');
-  assert.ok(!h.events.some(value => value.startsWith('download:')),
-    'downloads are not started while the print dialog is pending');
+  assert.ok(h.events.includes('print-pdf'), 'PDF is opened first without completion callbacks');
+  assert.equal(h.events.some(value => value.startsWith('download:')), false,
+    'downloads do not start while the print dialog is pending');
+
   h.releasePrint();
   await flushMicrotasks();
-  assert.ok(h.events.includes('download:chat.html:wait=false'),
-    'ordinary HTML download starts after the print flow returns');
+  assert.ok(h.events.includes('download:chat.md:wait=false'), 'Markdown starts after print');
+  assert.ok(h.events.includes('download:chat.html:wait=false'), 'HTML also starts after print');
+  assert.equal(h.events.some(value => value.startsWith('manual-download-step:')), false,
+    'Sequential OFF does not introduce a continuation popup');
   await pending;
-  assert.ok(!h.events.some(value => value.startsWith('manual-download-step:')),
-    'no additional PDF-specific prompt is used');
 }
 
-// Case 4: PDF-only export remains the normal native print flow.
+// Case 5: Without completion callbacks, Sequential ON retains the original
+// opt-in manual fallback between multiple non-PDF downloads.
+{
+  const h = makeHarness({ canTrackDownloads: false });
+  const pending = h.sandbox.startExport(
+    'chat', true, true, 'auto', true, 'printing', 'printing', false, true
+  );
+  await flushMicrotasks();
+  assert.ok(h.events.includes('print-pdf'), 'PDF is opened before unsupported downloads');
+  assert.equal(h.events.some(value => value.startsWith('download:')), false,
+    'no downloads start during printing');
+
+  h.releasePrint();
+  await flushMicrotasks();
+  assert.ok(h.events.includes('download:chat.md:wait=false'), 'first file starts after print');
+  assert.ok(h.events.some(value => value.startsWith('manual-download-step:chat.md->chat.html')),
+    'existing sequential fallback appears only when the setting is ON');
+  assert.equal(h.events.includes('download:chat.html:wait=false'), false,
+    'second file waits for the existing Continue action');
+  await pending;
+}
+
+// Case 6: PDF-only export remains the normal print flow.
 {
   const h = makeHarness({ canTrackDownloads: false });
   const pending = h.sandbox.startExport(
@@ -170,13 +214,13 @@ async function flushMicrotasks() {
   );
   await flushMicrotasks();
   assert.ok(h.events.includes('print-pdf'), 'PDF-only export prints normally');
-  assert.ok(!h.events.some(value => value.startsWith('download:')),
-    'PDF-only export does not create download operations');
+  assert.equal(h.events.some(value => value.startsWith('download:')), false,
+    'PDF-only export creates no companion downloads');
   h.releasePrint();
   await pending;
 }
 
-// Case 5: Non-PDF exports retain the existing sequential-setting behavior.
+// Case 7: Non-PDF HTML export still uses the ordinary anchor path when OFF.
 {
   const h = makeHarness({ canTrackDownloads: true });
   const pending = h.sandbox.startExport(
@@ -184,8 +228,8 @@ async function flushMicrotasks() {
   );
   await pending;
   assert.ok(h.events.includes('download:chat.html:wait=false'),
-    'HTML-only export still uses native browser download when sequential mode is off');
-  assert.ok(!h.events.includes('print-pdf'), 'HTML-only export does not open PDF printing');
+    'HTML-only export retains native browser download when Sequential is OFF');
+  assert.equal(h.events.includes('print-pdf'), false, 'HTML-only export does not open print');
 }
 
-console.log('PASS automatic PDF co-export sequencing, unsupported-manager print-first fallback, PDF-only flow, and unchanged non-PDF downloads. Offline orchestration regression only.');
+console.log('PASS PDF co-export ordering, Sequential OFF parallel semantics, Sequential ON ordering, unsupported-manager fallback, and unchanged non-PDF downloads. Offline orchestration regression only.');

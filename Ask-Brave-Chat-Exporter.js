@@ -2238,7 +2238,12 @@ function printHTMLInPageFrame(html) {
 
                 const fontsReady = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve();
                 const fontTimeout = new Promise(resolveFonts => setTimeout(resolveFonts, 1800));
-                Promise.race([Promise.resolve(fontsReady).catch(() => {}), fontTimeout]).then(() => {
+                const twoPaints = new Promise(resolvePaint => {
+                    requestAnimationFrame(() => requestAnimationFrame(resolvePaint));
+                });
+                Promise.race([Promise.resolve(fontsReady).catch(() => {}), fontTimeout])
+                    .then(() => twoPaints)
+                    .then(() => {
                     if (settled || !host || !host.parentNode) return;
                     try {
                         if (typeof previewWindow.print !== 'function') {
@@ -2252,9 +2257,12 @@ function printHTMLInPageFrame(html) {
                             const startedAt = Date.now();
                             previewWindow.addEventListener('beforeprint', markBeforePrint, { once: true });
                             try {
-                                // Re-focus both the host page and print frame. This is
-                                // particularly useful after a native Save As dialog.
+                                // Restore focus to the host, iframe element, and
+                                // child browsing context. The host document can report
+                                // focus while Firefox has not actually activated the
+                                // iframe that owns the print request.
                                 window.focus();
+                                if (frame && typeof frame.focus === 'function') frame.focus();
                                 previewWindow.focus();
                                 previewWindow.print();
                             } catch (printError) {
@@ -2274,13 +2282,26 @@ function printHTMLInPageFrame(html) {
                             // that blocks for a short minimum interval as having entered
                             // the print flow; an immediate silent return still gets retry.
                             const printFlowStarted = beforePrintFired || elapsedMs >= 250;
+                            const previewDocument = frame && frame.contentDocument;
+                            const activeElement = document.activeElement;
+                            const previewActiveElement = previewDocument && previewDocument.activeElement;
+                            const userActivation = previewWindow.navigator && previewWindow.navigator.userActivation;
                             console.info('[ABX] PDF print attempt:', {
                                 source: attemptSource,
                                 beforeprint: beforePrintFired,
                                 elapsedMs,
                                 printFlowStarted,
                                 pageHasFocus: document.hasFocus(),
-                                visibilityState: document.visibilityState
+                                visibilityState: document.visibilityState,
+                                previewFrameConnected: !!(frame && frame.isConnected),
+                                previewFrameIsActiveElement: activeElement === frame,
+                                activeElementTag: activeElement && activeElement.tagName || null,
+                                activeElementId: activeElement && activeElement.id || null,
+                                previewDocumentReadyState: previewDocument && previewDocument.readyState || null,
+                                previewDocumentHasFocus: previewDocument && typeof previewDocument.hasFocus === 'function'
+                                    ? previewDocument.hasFocus() : null,
+                                previewActiveElementTag: previewActiveElement && previewActiveElement.tagName || null,
+                                userActivationActive: userActivation ? userActivation.isActive : null
                             });
 
                             if (printFlowStarted) {
@@ -2386,14 +2407,16 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
         const chatUrl = getCurrentChatURL();
         const canTrackDownloadCompletion = abxCanUseAutomaticSequentialDownloads();
         const automaticSequentialDownloads = sequentialDownloads && canTrackDownloadCompletion;
-        // A PDF print dialog must not be opened while a native Save As dialog
-        // is still active. When PDF is co-selected with downloads, use the
-        // manager's completion callback before printing, even if the optional
-        // sequential-download setting is off.
+        // A PDF print dialog must not overlap an unresolved Save As dialog.
+        // Use manager completion callbacks for companion files whenever PDF
+        // is selected. The optional setting still controls whether multiple
+        // companion downloads run in parallel (OFF) or one at a time (ON).
         const automaticPdfDownloads = !!pdfMode && !!(exportMd || exportHtml) && canTrackDownloadCompletion;
         const useAutomaticDownloads = automaticSequentialDownloads || automaticPdfDownloads;
+        const parallelPdfDownloads = automaticPdfDownloads && !sequentialDownloads;
         const manualSequentialDownloads = sequentialDownloads && !automaticSequentialDownloads;
         const printPdfBeforeDownloads = !!pdfMode && !automaticPdfDownloads;
+        const pendingPdfDownloads = [];
         let previousDownloadFilename = null;
         let cancelledDownloads = 0;
         let ambiguousDownloads = 0;
@@ -2402,6 +2425,17 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             if (downloadResult.cancelled) cancelledDownloads += 1;
             else if (downloadResult.ambiguous) ambiguousDownloads += 1;
         };
+        const startSelectedDownload = async (content, filename, mime) => {
+            const downloadPromise = downloadFile(content, filename, mime, useAutomaticDownloads);
+            if (parallelPdfDownloads) {
+                // Keep the default parallel behavior for Markdown + HTML when
+                // Sequential downloads is OFF, but wait for both callbacks
+                // before starting the PDF print flow.
+                pendingPdfDownloads.push(Promise.resolve(downloadPromise).then(handleDownloadResult));
+                return;
+            }
+            handleDownloadResult(await downloadPromise);
+        };
         const printPdf = async () => {
             failureCategory = 'pdf-preview';
             updateOverlay(pdfMode === 'reading' ? 'Preparing reading PDF preview...' : 'Preparing print PDF preview...');
@@ -2409,9 +2443,9 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             if (!pdfHTML) throw new Error('PDF preview HTML could not be generated.');
             await printHTMLInPageFrame(pdfHTML);
         };
-        // If this manager cannot report completion of a Save As operation,
-        // print first. The native print dialog then closes before ordinary
-        // browser downloads are started, so the two dialog types never race.
+        // When a manager cannot report completion, print first. Ordinary
+        // downloads begin only after the print call returns, avoiding overlap
+        // without adding a PDF-specific confirmation popup.
         if (printPdfBeforeDownloads) await printPdf();
         if (exportMd) {
             failureCategory = 'markdown-export';
@@ -2419,8 +2453,7 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             const md = generateMarkdown(title, conversation, usedMode, chatUrl);
             const mdFilename = sanitizeFilename(title) + '.md';
             previousDownloadFilename = mdFilename;
-            const downloadResult = await downloadFile(md, mdFilename, 'text/markdown', useAutomaticDownloads);
-            handleDownloadResult(downloadResult);
+            await startSelectedDownload(md, mdFilename, 'text/markdown');
         }
         if (exportHtml) {
             failureCategory = 'html-export';
@@ -2431,10 +2464,12 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
                 if (manualSequentialDownloads && previousDownloadFilename) {
                     await abxWaitForNextDownload(previousDownloadFilename, htmlFilename);
                 }
-                const downloadResult = await downloadFile(html, htmlFilename, 'text/html', useAutomaticDownloads);
-                handleDownloadResult(downloadResult);
+                await startSelectedDownload(html, htmlFilename, 'text/html');
                 previousDownloadFilename = htmlFilename;
             }
+        }
+        if (pendingPdfDownloads.length) {
+            await Promise.all(pendingPdfDownloads);
         }
         if (pdfMode && !printPdfBeforeDownloads) {
             await printPdf();
@@ -4586,6 +4621,12 @@ function downloadFile(content, filename, mime, waitForCompletion) {
     // Preserve the stable release's native behavior unless automatic sequential
     // downloads were explicitly requested and the manager supports them.
     if (!waitForCompletion) {
+        console.info('[ABX] Download handoff:', {
+            method: 'anchor',
+            phase: 'started',
+            mimeType: mime,
+            completionObservable: false
+        });
         const blob = new Blob([content], { type: mime });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -4598,6 +4639,14 @@ function downloadFile(content, filename, mime, waitForCompletion) {
         return Promise.reject(new Error('GM_download is unavailable. Turn off “Wait for each Save As dialog” or use a userscript manager that supports GM_download.'));
     }
     const blob = new Blob([content], { type: mime });
+    const downloadStartedAt = Date.now();
+    console.info('[ABX] Download handoff:', {
+        method: 'GM_download',
+        phase: 'started',
+        mimeType: mime,
+        downloadMode: typeof GM_info !== 'undefined' && GM_info ? GM_info.downloadMode : null,
+        scriptHandler: typeof GM_info !== 'undefined' && GM_info ? GM_info.scriptHandler : null
+    });
     // Violentmonkey 2.50.0 stringifies a Blob before reaching the browser API,
     // producing "[object Blob]". A blob: URL works in both Tampermonkey and
     // Violentmonkey's Chromium Browser API path. Keep it alive until completion.
@@ -4617,8 +4666,23 @@ function downloadFile(content, filename, mime, waitForCompletion) {
                 url,
                 name: filename,
                 saveAs: true,
-                onload: result => finish(null, result),
+                onload: result => {
+                    console.info('[ABX] Download handoff:', {
+                        method: 'GM_download',
+                        phase: 'completed',
+                        mimeType: mime,
+                        elapsedMs: Date.now() - downloadStartedAt
+                    });
+                    finish(null, result);
+                },
                 onerror: result => {
+                    console.warn('[ABX] Download handoff:', {
+                        method: 'GM_download',
+                        phase: 'error',
+                        mimeType: mime,
+                        elapsedMs: Date.now() - downloadStartedAt,
+                        error: result && result.error || 'unknown'
+                    });
                     if (abxIsDownloadCancellation(result)) {
                         finish(null, { cancelled: true });
                         return;

@@ -15,8 +15,8 @@
 - **Status:** integration branch only; not published and not approved for release
 - **Branch:** `release/v1.5.13-integration`
 - **Base:** public `main` commit `a407200f1cda56edb27a6b856e175c9e7f1028a6`
-- **SHA-256:** `d61cb3f139103696a994891dba92a927a2e4bc139a330539d3d68804d5e010fc`
-- **Changes:** opt-in `GM_download` sequencing; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return; callback-aware companion downloads before PDF when supported, with PDF-first ordering when reliable download completion cannot be observed.
+- **SHA-256:** `d9bb7a0515643dae06493417fcde4b2dbefe04a51139888bffc5da71f871c6f8`
+- **Changes:** opt-in `GM_download` sequencing; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return; callback-aware companion downloads before PDF when supported, preserving parallel-vs-sequential semantics; PDF-first ordering when reliable download completion cannot be observed.
 - **Manual verification reported:** private Candidate 4.3 on Firefox 150.0.3 / Tampermonkey 5.5.1 passed answer capture, Brave Copy, Markdown/HTML, shopping export, sequential downloads, and PDF printing. Reading and Print-friendly PDF were saved; automatic printing also worked with DevTools open. This is evidence for the test candidate, not a claim that the integrated production-metadata branch has completed the full browser matrix.
 
 ## Current behavior
@@ -26,6 +26,7 @@
 - Cited Sources are included only when the visible answer match is unambiguous.
 - Shopping results are captured separately and rendered at matching answer positions.
 - Sequential downloads are opt-in, default off, and persisted independently per Brave origin.
+- For PDF co-exports, supported managers wait for companion downloads before printing; Sequential OFF keeps multiple companion downloads parallel, while Sequential ON serializes them.
 - Version 1.5.12 uses `@grant none` and the explicit **Continue to next file** gate.
 - The 1.5.13 integration candidate uses `GM_download` when the selected manager/browser supports reliable automatic sequencing; unsupported combinations retain the manual gate.
 - The Firefox capture bridge uses `exportFunction` when Tampermonkey places the script in its JavaScript sandbox, and direct callbacks when the manager injects into the page realm.
