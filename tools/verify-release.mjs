@@ -42,6 +42,7 @@ assert.ok(!/EXPERIMENTAL/i.test(meta('name') || ''), 'stable artifact is not lab
 
 const state = fs.readFileSync(path.join(root, 'docs', 'STATE.md'), 'utf8');
 const hash = crypto.createHash('sha256').update(fs.readFileSync(scriptPath)).digest('hex');
+console.log(`Calculated release script SHA-256: ${hash}`);
 assert.ok(state.includes(hash), 'STATE.md records the current script hash');
 assert.ok(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').includes(`v${version}`), 'CHANGELOG.md includes the current version');
 
