@@ -43,6 +43,7 @@ The table below records earlier development experiments on the listed manager ve
 | Firefox 150.0.3 / Tampermonkey 5.5.1 | HTML + PDF, Markdown + HTML + PDF, Sequential OFF and ON, print-preview close | Passed | Integrated candidate; this is one verified configuration |
 | Chrome / Tampermonkey | PDF suggested filename and restoration of Brave tab title after the filename fix | Reported working | Focused PDF-path check; versions/logs not supplied |
 | Google Chrome / Violentmonkey | Sequential downloads with option ON | Automatic sequencing reported working | Console confirmed `downloadMode: "browser"`, `supported: true`, and `browser-api-completion-callbacks`; exact versions not supplied |
+| Google Chrome / Violentmonkey | Sequential ON with **Use browser download API disabled** | Manual Continue fallback worked | Reported manual test; exact versions not supplied |
 | Firefox / Violentmonkey | Sequential downloads with option ON | Manual Continue fallback | Expected limitation of Violentmonkey's current Firefox tab-download path; automatic Save As closure is not exposed |
 
 The opt-in `GM_download` implementation has been manually reported as follows:
@@ -54,7 +55,7 @@ The opt-in `GM_download` implementation has been manually reported as follows:
 | Violentmonkey 2.50.0 | Chromium 159 | Browser API enabled + downloads permission | Automatic sequencing and cancellation work |
 | Violentmonkey 2.50.7 | Firefox 150 | Any mode | Automatic sequencing unavailable; manual fallback works |
 
-Violentmonkey on Chromium requires the explicit **Settings → Advanced → Use browser download API** option and the downloads permission. In Violentmonkey 2.50.7, `GM_info.downloadMode` reports `native` or `browser`; only `browser` selects the automatic path. The option is off by default. If the manager reports `native`, the manual Continue step is expected. Violentmonkey on Firefox uses a tab-based download path, so the manual step remains intentional even when Browser API is selected.
+Violentmonkey on Chromium requires the explicit **Settings → Backup → Use browser download API** option and the downloads permission. In Violentmonkey 2.50.7, `GM_info.downloadMode` reports `native` or `browser`; only `browser` selects the automatic path. The option is off by default and is located at **Settings → Backup → Use browser download API**. If the manager reports `native`, the manual Continue step is expected. A separate Google Chrome + Violentmonkey test with this option disabled and Sequential ON confirmed that the manual fallback works; exact versions were not supplied. Violentmonkey on Firefox uses a tab-based download path, so the manual step remains intentional even when Browser API is selected.
 
 A bare Tampermonkey/Chromium `not_succeeded` result is ambiguous. The release candidate treats it as non-blocking, continues the export, and records it in diagnostics; it does not report the result as confirmed cancellation or open a separate confirmation popup.
 
