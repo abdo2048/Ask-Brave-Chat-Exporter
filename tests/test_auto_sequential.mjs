@@ -53,7 +53,6 @@ for (const [info, ua, expected, label, expectedReason] of cases) {
   const capability = sandbox.abxGetAutomaticDownloadCapability();
   assert.equal(capability.supported, expected, label);
   assert.equal(capability.reason, expectedReason, label + ' reason');
-  assert.equal(sandbox.abxCanUseAutomaticSequentialDownloads(), expected, label + ' boolean wrapper');
 }
 
 const { sandbox, calls, clicked, revoked } = makeSandbox({ scriptHandler: 'Violentmonkey', downloadMode: 'browser', platform: { browserName: 'chrome' } });

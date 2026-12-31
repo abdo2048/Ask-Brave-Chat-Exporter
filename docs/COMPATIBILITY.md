@@ -34,6 +34,8 @@ References:
 
 ## Automatic-sequencing development evidence
 
+The table below records earlier development experiments on the listed manager versions. These observations are not fresh manual certification of the current integrated v1.5.13 candidate; its Browser API capability gate is covered by automated tests but still requires confirmation in each installed manager with its current settings.
+
 The opt-in `GM_download` implementation has been manually reported as follows:
 
 | Manager | Browser | Required mode | Reported download result |

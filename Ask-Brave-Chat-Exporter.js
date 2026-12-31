@@ -4640,10 +4640,6 @@ function abxGetAutomaticDownloadCapability() {
     return result(true, 'browser-api-completion-callbacks');
 }
 
-function abxCanUseAutomaticSequentialDownloads() {
-    return abxGetAutomaticDownloadCapability().supported;
-}
-
 function abxDownloadErrorText(result) {
     if (!result) return '';
     return [result.error, result.message, result.statusText, result.details]
