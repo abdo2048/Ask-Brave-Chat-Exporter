@@ -2238,8 +2238,15 @@ function printHTMLInPageFrame(html) {
 
                 const fontsReady = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve();
                 const fontTimeout = new Promise(resolveFonts => setTimeout(resolveFonts, 1800));
+                const schedulePaint = callback => {
+                    if (window && typeof window.requestAnimationFrame === 'function') {
+                        window.requestAnimationFrame(callback);
+                    } else {
+                        setTimeout(callback, 16);
+                    }
+                };
                 const twoPaints = new Promise(resolvePaint => {
-                    requestAnimationFrame(() => requestAnimationFrame(resolvePaint));
+                    schedulePaint(() => schedulePaint(resolvePaint));
                 });
                 Promise.race([Promise.resolve(fontsReady).catch(() => {}), fontTimeout])
                     .then(() => twoPaints)

@@ -20,6 +20,8 @@ function makeHarness({ canTrackDownloads = false } = {}) {
   const events = [];
   const downloadResolvers = [];
   let releasePrint = null;
+  let releaseManualStep = null;
+  const manualStepPending = new Promise(resolve => { releaseManualStep = resolve; });
 
   const sandbox = {
     Promise,
@@ -58,7 +60,7 @@ function makeHarness({ canTrackDownloads = false } = {}) {
     },
     abxWaitForNextDownload(completedFilename, nextFilename) {
       events.push('manual-download-step:' + completedFilename + '->' + nextFilename);
-      return Promise.resolve();
+      return manualStepPending;
     },
     abxCanUseAutomaticSequentialDownloads() { return canTrackDownloads; },
     async sleep() {},
@@ -80,6 +82,12 @@ function makeHarness({ canTrackDownloads = false } = {}) {
       assert.ok(releasePrint, 'the PDF print flow is pending');
       const resolve = releasePrint;
       releasePrint = null;
+      resolve();
+    },
+    releaseManualStep() {
+      assert.ok(releaseManualStep, 'the manual sequential continuation is pending');
+      const resolve = releaseManualStep;
+      releaseManualStep = null;
       resolve();
     }
   };
@@ -203,6 +211,10 @@ async function flushMicrotasks() {
     'existing sequential fallback appears only when the setting is ON');
   assert.equal(h.events.includes('download:chat.html:wait=false'), false,
     'second file waits for the existing Continue action');
+  h.releaseManualStep();
+  await flushMicrotasks();
+  assert.ok(h.events.includes('download:chat.html:wait=false'),
+    'HTML starts after the user continues the existing sequential fallback');
   await pending;
 }
 

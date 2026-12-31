@@ -100,6 +100,10 @@ function makeHarness(beforePrintResults, printDurations = []) {
     String,
     Math,
     JSON,
+    requestAnimationFrame(callback) {
+      Promise.resolve().then(() => callback(fakeNow));
+      return ++nextTimerId;
+    },
     navigator: { userAgent: 'Mozilla/5.0 Firefox/150.0' },
     window: { focus() {} },
     document: {
