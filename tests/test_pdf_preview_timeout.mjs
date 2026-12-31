@@ -12,7 +12,7 @@ if (!file) {
 const src = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 new vm.Script(src, { filename: file });
 
-const start = src.indexOf('function printHTMLInPageFrame(html) {');
+const start = src.indexOf('function printHTMLInPageFrame(html, suggestedFilename) {');
 const marker = '\n\n/* =========================================================================\n * EXPORT FLOW';
 const end = src.indexOf(marker, start);
 assert.ok(start >= 0 && end > start, 'printHTMLInPageFrame function region exists');
@@ -84,7 +84,7 @@ async function settleMicrotasks() {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 }
 
-function makeHarness(beforePrintResults, printDurations = []) {
+function makeHarness(beforePrintResults, printDurations = [], printErrors = []) {
   let nextTimerId = 0;
   let fakeNow = 1000;
   const FakeDate = { now: () => fakeNow };
@@ -92,6 +92,48 @@ function makeHarness(beforePrintResults, printDurations = []) {
   const created = [];
   const printCalls = [];
   const body = new FakeElement('body');
+  let currentDocumentTitle = 'Original Brave tab title - Ask Brave';
+  const fakeDocument = {
+    get title() { return currentDocumentTitle; },
+    set title(value) { currentDocumentTitle = String(value); },
+    body,
+    documentElement: body,
+    visibilityState: 'visible',
+    hasFocus: () => true,
+    createElement(tag) {
+      const el = new FakeElement(tag);
+      created.push(el);
+      if (tag === 'iframe') {
+        el.contentDocument = {
+          body: {},
+          title: 'Synthetic PDF preview',
+          fonts: { ready: Promise.resolve() },
+          querySelector(selector) {
+            return selector === '.container' ? {} : null;
+          }
+        };
+        el.contentWindow = {
+          listeners: new Map(),
+          addEventListener: FakeElement.prototype.addEventListener,
+          removeEventListener: FakeElement.prototype.removeEventListener,
+          dispatch: FakeElement.prototype.dispatch,
+          focus() {},
+          print() {
+            const index = printCalls.length;
+            printCalls.push({
+              beforeprint: !!beforePrintResults[index],
+              documentTitle: fakeDocument.title,
+              loadTimeoutStillActive: [...timers.values()].some(item => item.delay === 20000)
+            });
+            fakeNow += Number(printDurations[index] || 0);
+            if (printErrors[index]) throw new Error('mock print failure');
+            if (beforePrintResults[index]) this.dispatch('beforeprint');
+          }
+        };
+      }
+      return el;
+    }
+  };
 
   const context = vm.createContext({
     Promise,
@@ -106,43 +148,7 @@ function makeHarness(beforePrintResults, printDurations = []) {
     },
     navigator: { userAgent: 'Mozilla/5.0 Firefox/150.0' },
     window: { focus() {} },
-    document: {
-      body,
-      documentElement: body,
-      visibilityState: 'visible',
-      hasFocus: () => true,
-      createElement(tag) {
-        const el = new FakeElement(tag);
-        created.push(el);
-        if (tag === 'iframe') {
-          el.contentDocument = {
-            body: {},
-            title: 'Synthetic PDF preview',
-            fonts: { ready: Promise.resolve() },
-            querySelector(selector) {
-              return selector === '.container' ? {} : null;
-            }
-          };
-          el.contentWindow = {
-            listeners: new Map(),
-            addEventListener: FakeElement.prototype.addEventListener,
-            removeEventListener: FakeElement.prototype.removeEventListener,
-            dispatch: FakeElement.prototype.dispatch,
-            focus() {},
-            print() {
-              const index = printCalls.length;
-              printCalls.push({
-                beforeprint: !!beforePrintResults[index],
-                loadTimeoutStillActive: [...timers.values()].some(item => item.delay === 20000)
-              });
-              fakeNow += Number(printDurations[index] || 0);
-              if (beforePrintResults[index]) this.dispatch('beforeprint');
-            }
-          };
-        }
-        return el;
-      }
-    },
+    document: fakeDocument,
     prepareSandboxedPrintHTML: value => value,
     setTimeout(callback, delay) {
       const id = ++nextTimerId;
@@ -153,7 +159,7 @@ function makeHarness(beforePrintResults, printDurations = []) {
     console: { info() {}, warn() {}, error() {} }
   });
   vm.runInContext(`${fn}\nthis.printHTMLInPageFrame = printHTMLInPageFrame;`, context);
-  return { context, body, created, printCalls, timers };
+  return { context, body, created, printCalls, timers, documentTitle: () => fakeDocument.title };
 }
 
 // Case 1: Firefox enters the print algorithm. The preview-load timeout must
@@ -161,13 +167,18 @@ function makeHarness(beforePrintResults, printDurations = []) {
 {
   const h = makeHarness([true]);
   const pending = h.context.printHTMLInPageFrame(
-    '<html><head></head><body><div class="container"></div></body></html>'
+    '<html><head></head><body><div class="container"></div></body></html>',
+    'Expected Export Filename'
   );
   await settleMicrotasks();
   await pending;
   assert.equal(h.printCalls.length, 1, 'automatic print is invoked once');
   assert.equal(h.printCalls[0].loadTimeoutStillActive, false,
     'preview-load timeout is cleared before the native print flow');
+  assert.equal(h.printCalls[0].documentTitle, 'Expected Export Filename',
+    'native print sees the sanitized export filename as the initiating tab title');
+  assert.equal(h.documentTitle(), 'Original Brave tab title - Ask Brave',
+    'the original Brave tab title is restored after print returns');
   assert.equal(h.body.children.length, 0,
     'successful automatic print removes the temporary preview');
 }
@@ -177,10 +188,15 @@ function makeHarness(beforePrintResults, printDurations = []) {
 {
   const h = makeHarness([false, true]);
   const pending = h.context.printHTMLInPageFrame(
-    '<html><head></head><body><div class="container"></div></body></html>'
+    '<html><head></head><body><div class="container"></div></body></html>',
+    'Expected Export Filename'
   );
   await settleMicrotasks();
   assert.equal(h.printCalls.length, 1, 'automatic print is attempted once');
+  assert.equal(h.printCalls[0].documentTitle, 'Expected Export Filename',
+    'automatic attempt uses the export filename');
+  assert.equal(h.documentTitle(), 'Original Brave tab title - Ask Brave',
+    'original tab title is restored after an immediate silent return');
   assert.equal(h.body.children.length, 1,
     'preview stays mounted when the browser silently skips printing');
 
@@ -195,6 +211,10 @@ function makeHarness(beforePrintResults, printDurations = []) {
   await settleMicrotasks();
   await pending;
   assert.equal(h.printCalls.length, 2, 'user retry invokes print a second time');
+  assert.equal(h.printCalls[1].documentTitle, 'Expected Export Filename',
+    'user retry also uses the export filename');
+  assert.equal(h.documentTitle(), 'Original Brave tab title - Ask Brave',
+    'original tab title remains restored after retry');
   assert.equal(h.body.children.length, 0,
     'preview closes after retry enters the print algorithm');
 }
@@ -206,13 +226,44 @@ function makeHarness(beforePrintResults, printDurations = []) {
 {
   const h = makeHarness([false], [900]);
   const pending = h.context.printHTMLInPageFrame(
-    '<html><head></head><body><div class="container"></div></body></html>'
+    '<html><head></head><body><div class="container"></div></body></html>',
+    'Expected Export Filename'
   );
   await settleMicrotasks();
   await pending;
   assert.equal(h.printCalls.length, 1, 'automatic print is invoked once when beforeprint is absent');
+  assert.equal(h.printCalls[0].documentTitle, 'Expected Export Filename',
+    'delayed print uses the export filename');
+  assert.equal(h.documentTitle(), 'Original Brave tab title - Ask Brave',
+    'original tab title is restored after delayed print return');
   assert.equal(h.body.children.length, 0,
     'a print call that blocks long enough is treated as a completed print flow even without beforeprint');
 }
 
-console.log('PASS in-page PDF preview timeout cleanup, print handoff, delayed-return success detection, and immediate silent-return retry fallback. Offline mocked-browser regression only.');
+// Case 4: A thrown print invocation must restore the page title before exposing retry.
+{
+  const h = makeHarness([false, true], [], [true, false]);
+  const pending = h.context.printHTMLInPageFrame(
+    '<html><head></head><body><div class="container"></div></body></html>',
+    'Expected Export Filename'
+  );
+  await settleMicrotasks();
+  assert.equal(h.printCalls.length, 1, 'failed automatic print is attempted once');
+  assert.equal(h.printCalls[0].documentTitle, 'Expected Export Filename',
+    'failed print attempt still receives the export filename');
+  assert.equal(h.documentTitle(), 'Original Brave tab title - Ask Brave',
+    'original tab title is restored when print throws');
+
+  const retry = h.body.children[0].querySelector('#abx-print-retry');
+  assert.ok(retry, 'retry control remains available after a thrown print');
+  retry.click();
+  await settleMicrotasks();
+  await pending;
+  assert.equal(h.printCalls.length, 2, 'retry follows the thrown print invocation');
+  assert.equal(h.printCalls[1].documentTitle, 'Expected Export Filename',
+    'retry uses the export filename after an exception');
+  assert.equal(h.documentTitle(), 'Original Brave tab title - Ask Brave',
+    'original tab title is restored after retry succeeds');
+}
+
+console.log('PASS in-page PDF preview timeout cleanup, Chrome suggested filename handoff, title restoration, print retry, and delayed-return success detection. Offline mocked-browser regression only.');
