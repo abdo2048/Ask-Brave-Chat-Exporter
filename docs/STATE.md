@@ -15,8 +15,8 @@
 - **Status:** integration branch only; not published and not approved for release
 - **Branch:** `release/v1.5.13-integration`
 - **Base:** public `main` commit `a407200f1cda56edb27a6b856e175c9e7f1028a6`
-- **SHA-256:** `0e03f4f59fcd34f3101add7f817706c1c1c1def07d8ceb0286f1450527fb4d23`
-- **Changes:** opt-in `GM_download` sequencing; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return; callback-aware companion downloads before PDF when supported, preserving parallel-vs-sequential semantics; PDF-first ordering when reliable download completion cannot be observed.
+- **SHA-256:** `b8e55bf28faaf2da8a396340a564d3096a3ffa4f2af27fb6ab604c36b5cd8f08`
+- **Changes:** opt-in `GM_download` sequencing; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return; callback-aware companion downloads before PDF when supported, preserving parallel-vs-sequential semantics; PDF-first ordering when reliable download completion cannot be observed; Chrome PDF Save As filename uses the sanitized export title while the original Brave tab title is restored after each print invocation.
 - **Manual verification reported:** the integrated v1.5.13 candidate on Firefox 150.0.3 / Tampermonkey 5.5.1 passed HTML + PDF with Sequential OFF, Markdown + HTML + PDF with Sequential OFF and ON, automatic preview closure after successful print, and the expected `GM_download` completion callbacks. Logs confirmed parallel Markdown/HTML completion when OFF and successful `beforeprint` entry. This is one verified browser/manager configuration, not certification of the full compatibility matrix. Earlier private Candidate 4.3 checks also covered answer capture, Brave Copy, shopping export, both PDF profiles, and PDF printing.
 
 ## Current behavior
