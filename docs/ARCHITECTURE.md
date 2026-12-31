@@ -45,7 +45,7 @@ The released script remains one IIFE. Avoid a large modular rewrite unless it is
 3. The selected generators produce Markdown and/or HTML.
 4. Markdown and HTML use browser download behavior.
 5. PDF uses a sandboxed preview and the browser print dialog.
-6. Sequential mode controls whether a later file starts immediately, after a manager callback, or after explicit Continue.
+6. Sequential mode controls whether a later file starts immediately, after a verified Browser API completion callback, or after explicit Continue. Violentmonkey on Firefox and managers in Native mode use the manual path; the selected capability and fallback reason are logged.
 
 ## Preference model
 

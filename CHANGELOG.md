@@ -4,8 +4,8 @@ Public release history.
 
 ## v1.5.13 (integration candidate; not published)
 
-- **Opt-in automatic sequential downloads.** When supported, selected Markdown and HTML files use `GM_download` callbacks so the next Save As dialog starts after the previous download finishes. The option remains off by default and is remembered per Brave origin.
-- **Manual fallback preserved.** Unsupported manager/browser modes retain the explicit Continue to next file step; the exporter does not infer Save As closure from arbitrary delays.
+- **Opt-in automatic sequential downloads.** When a supported manager reports Browser API mode, selected Markdown and HTML files use `GM_download` completion callbacks. Use Browser API mode in Tampermonkey; in Violentmonkey, enable **Settings → Advanced → Use browser download API** and grant downloads permission on Chromium. The option remains off by default and is remembered per Brave origin.
+- **Manual fallback preserved.** Native download mode, unverified manager/browser combinations, and Violentmonkey on Firefox retain the explicit Continue to next file step because they cannot reliably signal when Save As finishes; the exporter does not infer closure from arbitrary delays.
 - **Ambiguous download handling.** A bare Tampermonkey/Chromium `not_succeeded` result is non-blocking and recorded in diagnostics; it is not treated as confirmed cancellation. Detailed failures remain fatal.
 - **Firefox page-realm bridge.** Uses the Tampermonkey JavaScript sandbox and exported page callbacks where required, with direct page-context callbacks for managers that inject into the page. The stream remains passively observed with `ReadableStream.tee()`.
 - **Safer clipboard capture.** Leaves `Clipboard.write()` untouched, captures primitive `writeText()` values, preserves the page-realm Promise contract, and suppresses native writes for exporter-generated synthetic Copy clicks.

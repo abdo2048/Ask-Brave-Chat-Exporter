@@ -1929,7 +1929,7 @@ function showExportDialog() {
                 <input type="checkbox" id="sequential-downloads" ${loadSequentialDownloads() ? 'checked' : ''}>
                 <span id="sequential-download-label">Wait for each Save As dialog</span>
             </label>
-            <p id="sequential-download-help" class="export-dialog-hint">Off by default. With Tampermonkey Browser API or Violentmonkey on Chromium, selected downloads can be sequenced automatically. Other managers/browsers use the Continue to next file step when sequential downloads are enabled because they cannot reliably detect when a native Save As dialog closes. When PDF is selected with other formats, supported managers automatically wait for downloads to finish before printing, even when this option is off. On managers without a reliable completion callback, PDF prints first and ordinary downloads start afterward. Other downloads use native browser behavior when this option is disabled.</p>
+            <p id="sequential-download-help" class="export-dialog-hint">Off by default. Automatic sequencing requires the manager's Browser API download mode. In Tampermonkey, select Browser API mode. In Violentmonkey, enable Settings → Advanced → Use browser download API and grant the downloads permission; automatic sequencing is available on Chromium. Violentmonkey on Firefox uses a tab-based download path, so it keeps the Continue to next file step even when Browser API is selected. Other unsupported modes use the same manual step because they cannot reliably detect when Save As closes. With PDF and other formats, supported modes wait for companion downloads before printing even when this option is off: off keeps multiple files parallel; on serializes them. Without reliable callbacks, PDF prints first and downloads start afterward. When off for non-PDF exports, ordinary browser downloads are used.</p>
         </div>
 
         <details id="capture-method-block" class="export-dialog-field" aria-labelledby="capture-method-label" aria-describedby="capture-method-help capture-method-note">
@@ -2425,7 +2425,13 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
         abxUpdateExportDiagnostics(diagnosticAttempt, conversation);
 
         const chatUrl = getCurrentChatURL();
-        const canTrackDownloadCompletion = abxCanUseAutomaticSequentialDownloads();
+        const downloadCapability = abxGetAutomaticDownloadCapability();
+        const canTrackDownloadCompletion = downloadCapability.supported;
+        // Log capability only when the decision affects ordering. This explains
+        // why a manual Continue step appears without exposing conversation data.
+        if (sequentialDownloads || (pdfMode && (exportMd || exportHtml))) {
+            console.info('[ABX] Download sequencing capability:', downloadCapability);
+        }
         const automaticSequentialDownloads = sequentialDownloads && canTrackDownloadCompletion;
         // A PDF print dialog must not overlap an unresolved Save As dialog.
         // Use manager completion callbacks for companion files whenever PDF
@@ -2434,6 +2440,8 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
         const automaticPdfDownloads = !!pdfMode && !!(exportMd || exportHtml) && canTrackDownloadCompletion;
         const useAutomaticDownloads = automaticSequentialDownloads || automaticPdfDownloads;
         const parallelPdfDownloads = automaticPdfDownloads && !sequentialDownloads;
+        // In unsupported modes, preserve the explicit handoff instead of
+        // pretending a download callback means the native Save As dialog closed.
         const manualSequentialDownloads = sequentialDownloads && !automaticSequentialDownloads;
         const printPdfBeforeDownloads = !!pdfMode && !automaticPdfDownloads;
         const pendingPdfDownloads = [];
@@ -4551,7 +4559,7 @@ function abxWaitForNextDownload(completedFilename, nextFilename) {
 
         const message = document.createElement('p');
         message.id = 'abx-sequential-download-help';
-        message.textContent = 'Handle ' + String(completedFilename) + ' in your browser, then click below to start ' + String(nextFilename) + '.';
+        message.textContent = 'Automatic Save As completion is unavailable in this manager/browser mode. Finish ' + String(completedFilename) + ' in your browser, then click below to start ' + String(nextFilename) + '.';
         message.style.cssText = 'margin:0 0 18px;overflow-wrap:anywhere;';
 
         const button = document.createElement('button');
@@ -4595,19 +4603,45 @@ function escapeHtml(text) {
     d.textContent = text == null ? '' : text;
     return d.innerHTML;
 }
+/* Completion-aware sequencing needs the manager's browser-download path.
+ * Merely having GM_download is not enough: Native mode and Firefox's
+ * Violentmonkey tab-download route cannot reliably signal Save As completion.
+ * Keep unsupported combinations on the explicit Continue fallback rather
+ * than guessing with a delay. */
+function abxGetAutomaticDownloadCapability() {
+    const info = typeof GM_info !== 'undefined' && GM_info ? GM_info : null;
+    const scriptHandler = info && info.scriptHandler ? String(info.scriptHandler) : 'Unknown';
+    const manager = scriptHandler.toLowerCase();
+    const reportedBrowser = info && info.platform && info.platform.browserName
+        ? String(info.platform.browserName) : '';
+    const userAgent = typeof navigator !== 'undefined' ? String(navigator.userAgent || '') : '';
+    const isFirefox = /firefox/i.test(reportedBrowser) || /Firefox\//.test(userAgent);
+    const browser = reportedBrowser || (isFirefox ? 'Firefox' : 'Unknown');
+    const downloadMode = info && info.downloadMode ? String(info.downloadMode).toLowerCase() : 'unknown';
+
+    const result = (supported, reason) => ({
+        supported, scriptHandler, browser, downloadMode, reason
+    });
+    if (typeof GM_download !== 'function') return result(false, 'gm-download-unavailable');
+    if (!info) return result(false, 'manager-info-unavailable');
+    if (manager !== 'tampermonkey' && manager !== 'violentmonkey') {
+        return result(false, 'unsupported-manager');
+    }
+    // Violentmonkey uses an in-tab download path on Firefox (79+), bypassing
+    // browser.downloads even when its Browser API preference is selected.
+    if (manager === 'violentmonkey' && isFirefox) {
+        return result(false, 'violentmonkey-firefox-tab-download');
+    }
+    // Only Browser API mode supplies the completion semantics required here.
+    if (downloadMode !== 'browser') {
+        return result(false, downloadMode === 'unknown'
+            ? 'browser-api-mode-unavailable' : 'browser-api-mode-not-enabled');
+    }
+    return result(true, 'browser-api-completion-callbacks');
+}
+
 function abxCanUseAutomaticSequentialDownloads() {
-    if (typeof GM_download !== 'function' || typeof GM_info === 'undefined') return false;
-    const info = GM_info;
-    // Native download modes cannot report when a browser Save As dialog closes.
-    if (!info || info.downloadMode !== 'browser') return false;
-    const browserName = info.platform && info.platform.browserName;
-    const isFirefox = browserName
-        ? String(browserName).toLowerCase() === 'firefox'
-        : /Firefox\//.test(navigator.userAgent);
-    // Violentmonkey routes Firefox through a native tab download even when its
-    // setting says Browser API, so its callback cannot sequence Save As dialogs.
-    if (info.scriptHandler === 'Violentmonkey' && isFirefox) return false;
-    return true;
+    return abxGetAutomaticDownloadCapability().supported;
 }
 
 function abxDownloadErrorText(result) {

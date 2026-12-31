@@ -15,9 +15,9 @@
 - **Status:** integration branch only; not published and not approved for release
 - **Branch:** `release/v1.5.13-integration`
 - **Base:** public `main` commit `a407200f1cda56edb27a6b856e175c9e7f1028a6`
-- **SHA-256:** `b8e55bf28faaf2da8a396340a564d3096a3ffa4f2af27fb6ab604c36b5cd8f08`
-- **Changes:** opt-in `GM_download` sequencing; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return; callback-aware companion downloads before PDF when supported, preserving parallel-vs-sequential semantics; PDF-first ordering when reliable download completion cannot be observed; Chrome PDF Save As filename uses the sanitized export title while the original Brave tab title is restored after each print invocation.
-- **Manual verification reported:** the integrated v1.5.13 candidate on Firefox 150.0.3 / Tampermonkey 5.5.1 passed HTML + PDF with Sequential OFF, Markdown + HTML + PDF with Sequential OFF and ON, automatic preview closure after successful print, and the expected `GM_download` completion callbacks. Logs confirmed parallel Markdown/HTML completion when OFF and successful `beforeprint` entry. This is one verified browser/manager configuration, not certification of the full compatibility matrix. Earlier private Candidate 4.3 checks also covered answer capture, Brave Copy, shopping export, both PDF profiles, and PDF printing.
+- **SHA-256:** `1afa8bede56f26da06ddb9260009c815ae01279348b83d6cf2963a535b853a77`
+- **Changes:** opt-in `GM_download` sequencing with explicit Browser API mode prerequisites; capability diagnostics for manual fallback; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return; callback-aware companion downloads before PDF when supported, preserving parallel-vs-sequential semantics; PDF-first ordering when reliable download completion cannot be observed; Chrome PDF Save As filename uses the sanitized export title while the original Brave tab title is restored after each print invocation.
+- **Manual verification reported:** the integrated v1.5.13 candidate on Firefox 150.0.3 / Tampermonkey 5.5.1 passed HTML + PDF with Sequential OFF, Markdown + HTML + PDF with Sequential OFF and ON, automatic preview closure after successful print, and the expected `GM_download` completion callbacks. Logs confirmed parallel Markdown/HTML completion when OFF and successful `beforeprint` entry. This is one verified browser/manager configuration, not certification of the full compatibility matrix. A later Violentmonkey report observed the manual Continue fallback; the tested browser and `GM_info.downloadMode` were not recorded, so this is consistent with Firefox or Native mode and does not yet establish a failure in Chromium Browser API mode. The candidate now logs the capability decision and fallback reason for diagnosis. Earlier private Candidate 4.3 checks also covered answer capture, Brave Copy, shopping export, both PDF profiles, and PDF printing.
 
 ## Current behavior
 
@@ -28,7 +28,7 @@
 - Sequential downloads are opt-in, default off, and persisted independently per Brave origin.
 - For PDF co-exports, supported managers wait for companion downloads before printing; Sequential OFF keeps multiple companion downloads parallel, while Sequential ON serializes them.
 - Version 1.5.12 uses `@grant none` and the explicit **Continue to next file** gate.
-- The 1.5.13 integration candidate uses `GM_download` when the selected manager/browser supports reliable automatic sequencing; unsupported combinations retain the manual gate.
+- The 1.5.13 integration candidate uses `GM_download` only when a supported manager reports Browser API mode; Violentmonkey on Firefox and Native mode retain the manual gate. The detected capability and reason are logged when relevant.
 - The Firefox capture bridge uses `exportFunction` when Tampermonkey places the script in its JavaScript sandbox, and direct callbacks when the manager injects into the page realm.
 
 ## Development status
@@ -39,7 +39,7 @@ The 1.5.13 integration candidate combines opt-in automatic sequencing with the m
 
 ## Approved next work
 
-1. Manually verify the 1.5.13 release candidate in Tampermonkey and Violentmonkey on Chrome and Firefox.
+1. Manually verify the 1.5.13 release candidate in Tampermonkey and Violentmonkey on Chrome and Firefox, recording the manager's Browser API mode and the resulting capability diagnostic.
 2. Add configurable export-title length.
 3. Add filename templates using `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`.
 4. Reorganize the export dialog without changing existing behavior.

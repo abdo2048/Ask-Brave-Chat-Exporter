@@ -63,10 +63,23 @@ function makeHarness({ canTrackDownloads = false } = {}) {
       events.push('manual-download-step:' + completedFilename + '->' + nextFilename);
       return manualStepPending;
     },
-    abxCanUseAutomaticSequentialDownloads() { return canTrackDownloads; },
+    abxGetAutomaticDownloadCapability() {
+      return {
+        supported: canTrackDownloads,
+        scriptHandler: canTrackDownloads ? 'TestManager' : 'UnsupportedManager',
+        browser: canTrackDownloads ? 'Chromium' : 'Unknown',
+        downloadMode: canTrackDownloads ? 'browser' : 'native',
+        reason: canTrackDownloads ? 'browser-api-completion-callbacks' : 'browser-api-mode-not-enabled'
+      };
+    },
     async sleep() {},
     alert(message) { events.push('alert:' + message); },
-    console: { error() {} }
+    console: {
+      info(message, details) {
+        events.push('console:' + message + ':' + (details && details.reason || 'no-reason'));
+      },
+      error() {}
+    }
   };
 
   vm.createContext(sandbox);
@@ -212,6 +225,8 @@ async function flushMicrotasks() {
   assert.ok(h.events.includes('download:chat.md:wait=false'), 'first file starts after print');
   assert.ok(h.events.some(value => value.startsWith('manual-download-step:chat.md->chat.html')),
     'existing sequential fallback appears only when the setting is ON');
+  assert.ok(h.events.includes('console:[ABX] Download sequencing capability::browser-api-mode-not-enabled'),
+    'unsupported mode is recorded before the manual Continue fallback appears');
   assert.equal(h.events.includes('download:chat.html:wait=false'), false,
     'second file waits for the existing Continue action');
   h.releaseManualStep();

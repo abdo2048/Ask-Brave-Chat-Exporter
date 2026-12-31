@@ -8,7 +8,7 @@ Publishing is manual and owner-controlled. Automation verifies integrity; it doe
 
 1. Confirm the current version in `Ask-Brave-Chat-Exporter.js`, `CHANGELOG.md`, and `docs/STATE.md`.
 2. Run `npm test` and `npm run check`.
-3. Run relevant browser and manual tests.
+3. Run relevant browser and manual tests, including Violentmonkey Chromium with Browser API on/off and Violentmonkey Firefox's intentional manual fallback.
 4. Review the diff for debug code, private data, and unintended design changes.
 5. Record automated and manual verification separately.
 6. Preserve the previous release artifact.
@@ -50,7 +50,7 @@ The runtime body after the metadata block must be byte-identical to the GitHub a
 - [ ] Changelog updated.
 - [ ] State document updated.
 - [ ] Syntax and offline tests pass.
-- [ ] Relevant browser/manual tests recorded.
+- [ ] Relevant browser/manual tests recorded, including required Browser API settings and fallback modes.
 - [ ] Root script hash recorded.
 - [ ] GitHub/GreasyFork body parity verified.
 - [ ] No private data or secrets included.

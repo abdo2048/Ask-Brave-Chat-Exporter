@@ -44,7 +44,7 @@
 ### Core
 
 - **Multi-format export** — select Markdown (`.md`), HTML (`.html`), PDF, or combine them in one export action.
-- **Sequential downloads** — optional and off on first use; the choice is remembered separately on standard Brave Search and Safe Search. When supported, Markdown and HTML downloads use `GM_download` callbacks so each Save As dialog starts after the previous download finishes. Unsupported manager/browser combinations use the explicit **Continue to next file** fallback. PDF keeps its print-preview flow.
+- **Sequential downloads** — optional and off on first use; the choice is remembered separately on standard Brave Search and Safe Search. Automatic sequencing requires Browser API mode: select **Browser API** in Tampermonkey, or enable **Settings → Advanced → Use browser download API** and grant downloads permission in Violentmonkey on Chromium. Violentmonkey on Firefox and unsupported modes use the explicit **Continue to next file** fallback. PDF keeps its print-preview flow.
 - **Two PDF profiles** — Reading keeps screen-scale type, light reader surfaces, available cited Sources, and captured shopping results. Print-friendly uses smaller print-scale type and hides Sources and shopping cards. Both open a sandboxed browser print preview for Save as PDF.
 - **Three capture methods** — Auto, API only, or Clipboard only.
 - **Custom conversation titles.**
@@ -99,7 +99,7 @@
 1. Open an Ask conversation directly at [search.brave.com/ask](https://search.brave.com/ask) or [safe.search.brave.com/ask](https://safe.search.brave.com/ask), or start on either Brave Search page and use a search-result follow-up to enter Ask.
 2. Click the **💾 Export** button in the bottom-right. It may appear on the search page and remains available through the transition; no refresh is needed.
 3. Choose formats, PDF profile if needed, capture method, title, fonts, and print options.
-4. Click **Export selected formats**. If PDF is selected, use **Save as PDF** in the browser print dialog. When **Sequential downloads** is on, supported environments start each file after the previous download finishes; other environments show **Continue to next file** between files.
+4. Click **Export selected formats**. If PDF is selected, use **Save as PDF** in the browser print dialog. When **Sequential downloads** is on, supported Browser API modes start each file after the previous download finishes; Violentmonkey on Firefox and Native download modes show **Continue to next file** between files.
 
 ### 🛑 Notes
 
@@ -114,7 +114,7 @@ If the browser asks for clipboard access, choose **Allow** when you want to expo
 | Option | What it does |
 |---|---|
 | **Formats** | Select Markdown, HTML, PDF, or any combination. Markdown and HTML download as files; PDF opens the browser print preview. |
-| **Sequential downloads** | Off on first use; your choice is remembered separately on each Brave Search host. When Markdown and HTML are both selected, the first file starts, then **Continue to next file** starts the second. The option does not detect native Save As dialog closure. |
+| **Sequential downloads** | Off on first use; your choice is remembered separately on each Brave Search host. Automatic sequencing requires Browser API mode. In Violentmonkey, enable **Settings → Advanced → Use browser download API** and grant downloads permission; Firefox still uses the manual Continue step. Supported modes start the next file after the previous completion callback. Unsupported modes show **Continue to next file** because native Save As closure cannot be detected reliably. |
 | **PDF profile** | Choose Reading or Print-friendly for exporter-generated PDF. HTML print options do not affect these profiles. |
 | **Capture method** | Choose Auto, API only, or Clipboard only. Checking answers may change clipboard contents and take longer on long chats. |
 | **Include Sources when printing HTML** | Applies only to Ctrl+P from downloaded HTML; it does not change the screen view or direct PDF profiles. |

@@ -9,7 +9,7 @@ if (!file) {
   process.exit(1);
 }
 const source = fs.readFileSync(file, 'utf8');
-const start = source.indexOf('function abxCanUseAutomaticSequentialDownloads()');
+const start = source.indexOf('function abxGetAutomaticDownloadCapability()');
 const end = source.indexOf('\n    /* Escape text', start);
 assert.ok(start >= 0 && end > start, 'download helper section exists');
 const functions = source.slice(start, end);
@@ -40,15 +40,20 @@ function makeSandbox(info, userAgent = 'Chrome/159') {
 }
 
 const cases = [
-  [{ scriptHandler: 'Tampermonkey', downloadMode: 'browser', platform: { browserName: 'firefox' } }, 'Firefox/150', true, 'Tampermonkey Firefox Browser API'],
-  [{ scriptHandler: 'Violentmonkey', downloadMode: 'browser', platform: { browserName: 'chrome' } }, 'Chrome/159', true, 'Violentmonkey Chrome Browser API'],
-  [{ scriptHandler: 'Violentmonkey', downloadMode: 'browser', platform: { browserName: 'firefox' } }, 'Firefox/150', false, 'Violentmonkey Firefox Browser API'],
-  [{ scriptHandler: 'Violentmonkey', downloadMode: 'native', platform: { browserName: 'chrome' } }, 'Chrome/159', false, 'Violentmonkey native mode'],
-  [{ scriptHandler: 'Tampermonkey', downloadMode: 'native', platform: { browserName: 'chrome' } }, 'Chrome/159', false, 'Tampermonkey native mode']
+  [{ scriptHandler: 'Tampermonkey', downloadMode: 'browser', platform: { browserName: 'firefox' } }, 'Firefox/150', true, 'Tampermonkey Firefox Browser API', 'browser-api-completion-callbacks'],
+  [{ scriptHandler: 'Violentmonkey', downloadMode: 'browser', platform: { browserName: 'chrome' } }, 'Chrome/159', true, 'Violentmonkey Chromium Browser API', 'browser-api-completion-callbacks'],
+  [{ scriptHandler: 'Violentmonkey', downloadMode: 'browser', platform: { browserName: 'firefox' } }, 'Firefox/150', false, 'Violentmonkey Firefox tab-download fallback', 'violentmonkey-firefox-tab-download'],
+  [{ scriptHandler: 'Violentmonkey', downloadMode: 'native', platform: { browserName: 'chrome' } }, 'Chrome/159', false, 'Violentmonkey Native mode fallback', 'browser-api-mode-not-enabled'],
+  [{ scriptHandler: 'Tampermonkey', downloadMode: 'native', platform: { browserName: 'chrome' } }, 'Chrome/159', false, 'Tampermonkey Native mode fallback', 'browser-api-mode-not-enabled'],
+  [{ scriptHandler: 'Violentmonkey', platform: { browserName: 'chrome' } }, 'Chrome/159', false, 'Violentmonkey without Browser API mode', 'browser-api-mode-unavailable'],
+  [{ scriptHandler: 'Greasemonkey', downloadMode: 'browser', platform: { browserName: 'chrome' } }, 'Chrome/159', false, 'Unverified manager fallback', 'unsupported-manager']
 ];
-for (const [info, ua, expected, label] of cases) {
+for (const [info, ua, expected, label, expectedReason] of cases) {
   const { sandbox } = makeSandbox(info, ua);
-  assert.equal(sandbox.abxCanUseAutomaticSequentialDownloads(), expected, label);
+  const capability = sandbox.abxGetAutomaticDownloadCapability();
+  assert.equal(capability.supported, expected, label);
+  assert.equal(capability.reason, expectedReason, label + ' reason');
+  assert.equal(sandbox.abxCanUseAutomaticSequentialDownloads(), expected, label + ' boolean wrapper');
 }
 
 const { sandbox, calls, clicked, revoked } = makeSandbox({ scriptHandler: 'Violentmonkey', downloadMode: 'browser', platform: { browserName: 'chrome' } });
@@ -116,8 +121,10 @@ vmChrome.calls[0].onerror({ error: 'not_succeeded' });
 await assert.rejects(vmChromeFailure, /not_succeeded/, 'Violentmonkey bare not_succeeded remains fatal');
 
 assert.ok(source.includes('manualSequentialDownloads && previousDownloadFilename'), 'manual fallback is wired into export flow');
+assert.ok(source.includes('Automatic Save As completion is unavailable in this manager/browser mode.'), 'manual fallback explains why a Continue step is required');
+assert.ok(source.includes('[ABX] Download sequencing capability:'), 'runtime diagnostics explain the selected download path');
 assert.ok(source.includes('await abxWaitForNextDownload(previousDownloadFilename, htmlFilename)'), 'manual fallback calls continuation popup');
 assert.ok(!source.includes('function abxConfirmAmbiguousDownload'), 'ambiguous results do not open a blocking popup');
 assert.ok(source.includes("diagnosticAttempt.counts.unconfirmedDownloads = ambiguousDownloads"), 'ambiguous results are recorded in diagnostics');
 assert.ok(source.includes('@updateURL'), 'stable artifact retains its update URL');
-console.log('PASS capability matrix, Blob URL workaround, cleanup, ambiguity diagnostics, detailed failures, other managers, and fallback wiring');
+console.log('PASS manager/browser/Browser API capability matrix, Violentmonkey Firefox fallback reason, Blob URL cleanup, cancellation, ambiguity diagnostics, failures, and fallback wiring');

@@ -25,7 +25,7 @@ The 1.5.13 integration candidate uses two manager-specific metadata directives:
 - `@sandbox JavaScript` asks Tampermonkey to provide `unsafeWindow` access. On Firefox this can use Tampermonkey's special userscript world, where page callbacks must be exported with Firefox's `exportFunction`; Tampermonkey documents raw page-context fallback on other browsers.
 - `@inject-into page` asks Violentmonkey to run in the page context. Violentmonkey has supported this directive since 2.10. The code uses direct callbacks only when it detects that it already shares the page realm; otherwise it requires `exportFunction`.
 
-These metadata paths are documented manager capabilities, not proof that every installed configuration works. The integrated candidate has been manually tested in Firefox 150.0.3 with Tampermonkey 5.5.1. Tampermonkey + Chrome and Violentmonkey + Chrome/Firefox remain unverified for this exact integration build. If a manager cannot inject into the page and does not provide Firefox's `exportFunction`, passive API capture cannot be assumed to work.
+These metadata paths are documented manager capabilities, not proof that every installed configuration works. The integrated capture bridge has been manually tested in Firefox 150.0.3 with Tampermonkey 5.5.1. The download-sequencing observations below are separate and do not certify the capture bridge on those same combinations. If a manager cannot inject into the page and does not provide Firefox's `exportFunction`, passive API capture cannot be assumed to work.
 
 References:
 
@@ -36,16 +36,18 @@ References:
 
 The opt-in `GM_download` implementation has been manually reported as follows:
 
-| Manager | Browser | Result |
-|---|---|---|
-| Tampermonkey 5.5.1 | Chrome 159 | Automatic sequencing and cancellation work |
-| Tampermonkey | Firefox 150 | Automatic sequencing and cancellation work |
-| Violentmonkey 2.50.0 | Chrome 159 | Automatic sequencing and cancellation work |
-| Violentmonkey 2.50.7 | Firefox 150 | Automatic sequencing unavailable; manual fallback works |
+| Manager | Browser | Required mode | Reported download result |
+|---|---|---|---|
+| Tampermonkey 5.5.1 | Chrome 159 | Browser API | Automatic sequencing and cancellation work |
+| Tampermonkey | Firefox 150 | Browser API | Automatic sequencing and cancellation work |
+| Violentmonkey 2.50.0 | Chromium 159 | Browser API enabled + downloads permission | Automatic sequencing and cancellation work |
+| Violentmonkey 2.50.7 | Firefox 150 | Any mode | Automatic sequencing unavailable; manual fallback works |
 
-A bare Tampermonkey/Chromium `not_succeeded` result is ambiguous. The release candidate treats it as non-blocking, continues the export, and records it in diagnostics; it does not report the result as confirmed cancellation or open a popup.
+Violentmonkey on Chromium requires the explicit **Settings → Advanced → Use browser download API** option and the downloads permission. In Violentmonkey 2.50.7, `GM_info.downloadMode` reports `native` or `browser`; only `browser` selects the automatic path. The option is off by default. If the manager reports `native`, the manual Continue step is expected. Violentmonkey on Firefox uses a tab-based download path, so the manual step remains intentional even when Browser API is selected.
 
-These results apply to the experimental implementation and are not a claim that the current 1.5.12 release contains automatic sequencing.
+A bare Tampermonkey/Chromium `not_succeeded` result is ambiguous. The release candidate treats it as non-blocking, continues the export, and records it in diagnostics; it does not report the result as confirmed cancellation or open a separate confirmation popup.
+
+These observations apply to the experimental download implementation and are not a claim that the current 1.5.12 release contains automatic sequencing.
 
 ## PDF co-export ordering
 
@@ -55,7 +57,9 @@ When a manager/browser combination cannot provide a reliable completion callback
 
 ## Violentmonkey + Firefox limitation
 
-Violentmonkey does not expose a reliable native Save As completion signal in Firefox. Newer source routes Firefox downloads through an in-tab anchor path even when the Browser API setting is enabled. The exporter therefore uses manual Continue rather than arbitrary delays.
+Violentmonkey routes Firefox downloads through an in-tab path rather than `browser.downloads` on supported Firefox versions. Its completion callback therefore cannot safely sequence native Save As dialogs. The exporter deliberately uses the manual Continue step rather than arbitrary delays. This is expected behavior, not a regression.
+
+For Chromium, use the Browser API option described above. The candidate logs `[ABX] Download sequencing capability` with the detected manager, browser, mode, and fallback reason whenever the sequential setting or PDF co-export ordering makes the capability relevant.
 
 References:
 

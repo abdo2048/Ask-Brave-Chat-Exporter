@@ -46,8 +46,10 @@ Every change must preserve these rules unless a superseding decision is recorded
 - Sequential downloads are opt-in and default off on first use.
 - Checked/unchecked state is persisted independently per Brave origin.
 - When disabled, preserve native browser download behavior.
-- Automatic sequencing may be used only where the manager/browser combination provides reliable completion semantics.
-- Use the explicit Continue fallback where automatic sequencing is unsupported.
+- Automatic sequencing may be used only where the manager/browser combination provides reliable completion semantics and reports Browser API mode.
+- Violentmonkey on Firefox and managers in Native mode must use the explicit Continue fallback.
+- Log the manager, browser, download mode, and reason whenever the selected download path depends on this capability.
+- Do not infer native Save As closure from arbitrary delays.
 - Treat bare Tampermonkey/Chromium `not_succeeded` as ambiguous and non-blocking; record it in diagnostics and do not report it as confirmed cancellation.
 - Do not infer native Save As closure from arbitrary delays.
 - Cancelling one file may skip that file and continue; genuine failures must remain visible.
