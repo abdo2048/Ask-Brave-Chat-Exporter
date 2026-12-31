@@ -71,6 +71,7 @@ Target at least 4.5:1 contrast for normal text. Inspect both themes; calculated 
 - Dialog actions remain outside the scrolling settings area.
 - Capture method and secondary controls may remain collapsed.
 - Interactive controls retain accessible names, visible focus, and adequate touch size.
+- Keep primary helper copy concise; place manager-specific setup and less-common format behavior in a collapsed disclosure beside the relevant control.
 
 ## PDF and print
 
