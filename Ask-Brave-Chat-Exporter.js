@@ -2192,7 +2192,7 @@ function prepareSandboxedPrintHTML(html) {
     return safeHTML;
 }
 
-function printHTMLInPageFrame(html) {
+function printHTMLInPageFrame(html, suggestedFilename) {
     return new Promise((resolve, reject) => {
         let host = null;
         let frame = null;
@@ -2262,8 +2262,17 @@ function printHTMLInPageFrame(html) {
                             let beforePrintFired = false;
                             const markBeforePrint = () => { beforePrintFired = true; };
                             const startedAt = Date.now();
+                            const originalDocumentTitle = document.title;
+                            const shouldSetSuggestedTitle = typeof suggestedFilename === 'string'
+                                && suggestedFilename.trim().length > 0;
                             previewWindow.addEventListener('beforeprint', markBeforePrint, { once: true });
                             try {
+                                // Chromium derives the PDF Save As suggestion from the
+                                // initiating tab title, not reliably from an iframe's
+                                // document title. Present the export's sanitized name
+                                // while the native print flow is initialized.
+                                if (shouldSetSuggestedTitle) document.title = suggestedFilename;
+
                                 // Restore focus to the host, iframe element, and
                                 // child browsing context. The host document can report
                                 // focus while Firefox has not actually activated the
@@ -2280,6 +2289,10 @@ function printHTMLInPageFrame(html) {
                                 if (retryButton) retryButton.style.display = 'block';
                                 if (closeButton) closeButton.style.display = 'block';
                                 return;
+                            } finally {
+                                // Do not leave Brave's own tab title changed after the
+                                // print request has been handed to the browser.
+                                if (shouldSetSuggestedTitle) document.title = originalDocumentTitle;
                             }
                             previewWindow.removeEventListener('beforeprint', markBeforePrint);
                             const elapsedMs = Date.now() - startedAt;
@@ -2448,7 +2461,7 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             updateOverlay(pdfMode === 'reading' ? 'Preparing reading PDF preview...' : 'Preparing print PDF preview...');
             const pdfHTML = generateHTML(title, conversation, usedMode, sourcesInPrint, { pdfMode: pdfMode, chatUrl: chatUrl });
             if (!pdfHTML) throw new Error('PDF preview HTML could not be generated.');
-            await printHTMLInPageFrame(pdfHTML);
+            await printHTMLInPageFrame(pdfHTML, sanitizeFilename(title));
         };
         // When a manager cannot report completion, print first. Ordinary
         // downloads begin only after the print call returns, avoiding overlap
