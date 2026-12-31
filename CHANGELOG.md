@@ -4,7 +4,8 @@ Public release history.
 
 ## v1.5.13 (integration candidate; not published)
 
-- **Opt-in automatic sequential downloads.** When a supported manager reports Browser API mode, selected Markdown and HTML files use `GM_download` completion callbacks. Use Browser API mode in Tampermonkey; in Violentmonkey, enable **Settings → Advanced → Use browser download API** and grant downloads permission on Chromium. The option remains off by default and is remembered per Brave origin.
+- **Clearer download controls.** The export dialog uses the action-oriented label “Download files one at a time” and keeps manager requirements and PDF-specific behavior in a collapsed compatibility disclosure.
+- **Opt-in automatic sequential downloads.** When a supported manager reports Browser API mode, selected Markdown and HTML files use `GM_download` completion callbacks. Use Browser API mode in Tampermonkey; in Violentmonkey, enable **Settings | Backup → Use browser download API** and grant downloads permission on Chromium. The option remains off by default and is remembered per Brave origin.
 - **Manual fallback preserved.** Native download mode, unverified manager/browser combinations, and Violentmonkey on Firefox retain the explicit Continue to next file step because they cannot reliably signal when Save As finishes; the exporter does not infer closure from arbitrary delays.
 - **Ambiguous download handling.** A bare Tampermonkey/Chromium `not_succeeded` result is non-blocking and recorded in diagnostics; it is not treated as confirmed cancellation. Detailed failures remain fatal.
 - **Firefox page-realm bridge.** Uses the Tampermonkey JavaScript sandbox and exported page callbacks where required, with direct page-context callbacks for managers that inject into the page. The stream remains passively observed with `ReadableStream.tee()`.
