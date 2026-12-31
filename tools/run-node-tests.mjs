@@ -12,6 +12,7 @@ const tests = [
   'test_shopping_diagnostics.mjs',
   'test_auto_sequential.mjs',
   'test_pdf_preview_timeout.mjs',
+  'test_export_pdf_handoff.mjs',
 ];
 
 for (const test of tests) {

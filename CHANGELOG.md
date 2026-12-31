@@ -10,6 +10,7 @@ Public release history.
 - **Firefox page-realm bridge.** Uses the Tampermonkey JavaScript sandbox and exported page callbacks where required, with direct page-context callbacks for managers that inject into the page. The stream remains passively observed with `ReadableStream.tee()`.
 - **Safer clipboard capture.** Leaves `Clipboard.write()` untouched, captures primitive `writeText()` values, preserves the page-realm Promise contract, and suppresses native writes for exporter-generated synthetic Copy clicks.
 - **In-page PDF preview.** Replaces the Firefox `about:blank` popup with a sandboxed `srcdoc` iframe overlay. The overlay closes after a print attempt enters the print algorithm; if the browser silently skips printing, it remains available with an explicit retry control.
+- **Reliable download-to-PDF handoff.** When a Markdown/HTML download precedes PDF and automatic download completion tracking is unavailable, the exporter asks the user to finish handling the Save As dialog before starting the native print flow. PDF-only exports and supported automatic sequencing remain unchanged.
 - **Strict Sources matching retained.** Captured citations continue to require exact normalized question/answer matching and unambiguous citation signatures. Shopping data remains separate from formal Sources.
 
 ## v1.5.12

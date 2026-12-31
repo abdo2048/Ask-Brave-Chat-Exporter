@@ -2418,6 +2418,17 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             }
         }
         if (pdfMode) {
+            // Anchor-based downloads do not expose a reliable Save As completion
+            // signal. When one of those downloads precedes PDF, let the user
+            // confirm that its browser dialog has been handled before printing.
+            // Automatic GM_download sequencing already waits for its callback.
+            if (previousDownloadFilename && !automaticSequentialDownloads) {
+                await abxWaitForNextDownload(
+                    previousDownloadFilename,
+                    'PDF print preview',
+                    'Continue to PDF print preview'
+                );
+            }
             failureCategory = 'pdf-preview';
             updateOverlay(pdfMode === 'reading' ? 'Preparing reading PDF preview...' : 'Preparing print PDF preview...');
             const pdfHTML = generateHTML(title, conversation, usedMode, sourcesInPrint, { pdfMode: pdfMode, chatUrl: chatUrl });
@@ -4460,7 +4471,7 @@ function hideOverlay() {
     if (el) el.remove();
 }
 
-function abxWaitForNextDownload(completedFilename, nextFilename) {
+function abxWaitForNextDownload(completedFilename, nextFilename, nextButtonText) {
     hideOverlay();
     return new Promise(resolve => {
         const backdrop = document.createElement('div');
@@ -4476,7 +4487,7 @@ function abxWaitForNextDownload(completedFilename, nextFilename) {
 
         const heading = document.createElement('h2');
         heading.id = 'abx-sequential-download-title';
-        heading.textContent = 'Next download is ready';
+        heading.textContent = 'Next export step is ready';
         heading.style.cssText = 'margin:0 0 12px;font-size:20px;line-height:1.25;color:inherit;';
 
         const message = document.createElement('p');
@@ -4486,7 +4497,7 @@ function abxWaitForNextDownload(completedFilename, nextFilename) {
 
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = 'Continue to next file';
+        button.textContent = nextButtonText || 'Continue to next file';
         button.style.cssText = 'min-height:44px;padding:10px 16px;border:0;border-radius:8px;background:#4f46e5;color:#fff;font:600 14px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;';
         button.addEventListener('click', function () {
             backdrop.remove();
