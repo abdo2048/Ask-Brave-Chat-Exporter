@@ -36,6 +36,14 @@ References:
 
 The table below records earlier development experiments on the listed manager versions. These observations are not fresh manual certification of the current integrated v1.5.13 candidate; its Browser API capability gate is covered by automated tests but still requires confirmation in each installed manager with its current settings.
 
+## Integrated v1.5.13 candidate: reported manual evidence
+
+| Browser / manager | Feature exercised | Reported result | Scope |
+|---|---|---|---|
+| Firefox 150.0.3 / Tampermonkey 5.5.1 | HTML + PDF, Markdown + HTML + PDF, Sequential OFF and ON, print-preview close | Passed | Integrated candidate; this is one verified configuration |
+| Chrome / Tampermonkey | PDF suggested filename and restoration of Brave tab title after the filename fix | Reported working | Focused PDF-path check; versions/logs not supplied |
+| Violentmonkey / browser not recorded | Sequential downloads with option ON | Manual Continue handoff observed | Browser and `GM_info.downloadMode` not recorded; cannot classify as a defect or an expected fallback yet |
+
 The opt-in `GM_download` implementation has been manually reported as follows:
 
 | Manager | Browser | Required mode | Reported download result |
