@@ -2239,8 +2239,8 @@ function printHTMLInPageFrame(html) {
                 const fontsReady = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve();
                 const fontTimeout = new Promise(resolveFonts => setTimeout(resolveFonts, 1800));
                 const schedulePaint = callback => {
-                    if (window && typeof window.requestAnimationFrame === 'function') {
-                        window.requestAnimationFrame(callback);
+                    if (typeof requestAnimationFrame === 'function') {
+                        requestAnimationFrame(callback);
                     } else {
                         setTimeout(callback, 16);
                     }
