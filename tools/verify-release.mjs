@@ -24,7 +24,9 @@ assert.equal(meta('inject-into'), 'page', 'Violentmonkey injects the bridge into
 assert.equal(meta('sandbox'), 'JavaScript', 'Tampermonkey uses its JavaScript sandbox for unsafeWindow access');
 assert.ok(source.includes(`SCRIPT_VERSION: '${version}'`), 'diagnostics version matches metadata');
 assert.ok(source.includes('function abxExportToPage(fn)'), 'page bridge supports Firefox exportFunction and same-realm injection');
-assert.ok(source.includes('function printHTMLInPageFrame(html)'), 'in-page PDF preview is present');
+assert.ok(source.includes('function printHTMLInPageFrame(html, suggestedFilename)'), 'in-page PDF preview receives the suggested PDF filename');
+assert.ok(source.includes('await printHTMLInPageFrame(pdfHTML, sanitizeFilename(title));'), 'PDF print receives the sanitized export title');
+assert.ok(source.includes('document.title = originalDocumentTitle'), 'the original Brave tab title is restored after print invocation');
 assert.ok(!source.includes('function printHTMLInPopup('), 'obsolete popup-based PDF preview is absent');
 
 const matches = Array.from(metadata[1].matchAll(/^\/\/ @match\s+(.+)$/gm), match => match[1].trim());
