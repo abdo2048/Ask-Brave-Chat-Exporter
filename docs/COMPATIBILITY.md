@@ -18,7 +18,7 @@ Version 1.5.12 uses `@grant none` and native browser downloads. Sequential mode 
 
 The candidate adds `@grant GM_download` and `@grant GM_info`. Automatic sequencing is opt-in and default off. Native downloads remain the default path when the option is disabled.
 
-## Page-realm bridge integration candidate
+## Page-realm bridge in merged v1.5.13
 
 The 1.5.13 integration candidate uses two manager-specific metadata directives:
 
@@ -32,34 +32,43 @@ References:
 - https://www.tampermonkey.net/documentation.php?ext=hinc&q=sandbox
 - https://violentmonkey.github.io/api/metadata-block/
 
-## Automatic-sequencing development evidence
+## Merged v1.5.13 candidate: reported manual evidence
 
-The table below records earlier development experiments on the listed manager versions. These observations are not fresh manual certification of the current integrated v1.5.13 candidate; its Browser API capability gate is covered by automated tests but still requires confirmation in each installed manager with its current settings.
+Automatic sequencing is available only when the manager/browser integration reports the Browser API download mode and exposes the completion semantics used by the exporter. Native mode and Violentmonkey on Firefox use the explicit manual Continue fallback.
 
-## Integrated v1.5.13 candidate: reported manual evidence
-
-| Browser / manager | Feature exercised | Reported result | Scope |
+| Browser / manager | Mode | Sequential setting | Reported result |
 |---|---|---|---|
-| Firefox 150.0.3 / Tampermonkey 5.5.1 | HTML + PDF, Markdown + HTML + PDF, Sequential OFF and ON, print-preview close | Passed | Integrated candidate; this is one verified configuration |
-| Chrome / Tampermonkey | PDF suggested filename and restoration of Brave tab title after the filename fix | Reported working | Focused PDF-path check; versions/logs not supplied |
-| Google Chrome / Violentmonkey | Sequential downloads with option ON | Automatic sequencing reported working | Console confirmed `downloadMode: "browser"`, `supported: true`, and `browser-api-completion-callbacks`; exact versions not supplied |
-| Google Chrome / Violentmonkey | Sequential ON with **Use browser download API disabled** | Manual Continue fallback worked | Reported manual test; exact versions not supplied |
-| Firefox / Violentmonkey | Sequential downloads with option ON | Manual Continue fallback | Expected limitation of Violentmonkey's current Firefox tab-download path; automatic Save As closure is not exposed |
+| Chrome 159.0.8154.113 / Tampermonkey 5.5.1 | Browser API | ON | Automatic sequencing; Markdown and HTML prompts appeared individually; PDF printing followed completion. Suggested PDF filename correct. |
+| Chrome 159.0.8154.113 / Tampermonkey 5.5.1 | Browser API | OFF | Completion-aware companion downloads; PDF printing followed completion. Suggested PDF filename correct. |
+| Chrome 159.0.8154.113 / Tampermonkey 5.5.1 | Default / Native | ON | PDF first, Markdown, explicit Continue prompt, then HTML. |
+| Chrome 159.0.8154.113 / Tampermonkey 5.5.1 | Default / Native | OFF | PDF first, then Markdown and HTML through the native download flow. Suggested PDF filename correct. |
+| Chrome 159.0.8154.113 / Violentmonkey 2.50.0 | Browser API | ON | Automatic sequencing reported working; capability reason `browser-api-completion-callbacks`. |
+| Chrome 159.0.8154.113 / Violentmonkey 2.50.0 | Native | ON | Manual Continue fallback reported working; capability reason `browser-api-mode-not-enabled`. |
+| Firefox 150.0.3 / Tampermonkey 5.5.1 | Browser API | OFF and ON | Previously reported integrated-candidate checks: HTML + PDF OFF; Markdown + HTML + PDF OFF and ON; successful print-preview close and completion callbacks. |
+| Firefox 150.0.3 / Violentmonkey Beta 2.50.8 | Browser API | ON | PDF first, Markdown, Continue prompt, then HTML; expected fallback reason `violentmonkey-firefox-tab-download`. |
+| Firefox 150.0.3 / Violentmonkey Beta 2.50.8 | Browser API | OFF | PDF first, then Markdown and HTML together; expected Firefox tab-download fallback. |
+| Firefox 150.0.3 / Violentmonkey Beta 2.50.8 | Native | ON | PDF first, Markdown, Continue prompt, then HTML; expected Firefox tab-download fallback. |
+| Firefox 150.0.3 / Violentmonkey Beta 2.50.8 | Native | OFF | PDF first, then Markdown and HTML together; expected Firefox tab-download fallback. |
 
-The opt-in `GM_download` implementation has been manually reported as follows:
+Chrome + Tampermonkey diagnostics reported `browser: "Unknown"` in the tested build because the manager did not provide a usable browser name in the reported metadata. The manager, mode, support decision, and fallback reason were correct. This is a display/diagnostic limitation only and does not affect download behavior.
 
-| Manager | Browser | Required mode | Reported download result |
-|---|---|---|---|
-| Tampermonkey 5.5.1 | Chrome 159 | Browser API | Automatic sequencing and cancellation work |
-| Tampermonkey | Firefox 150 | Browser API | Automatic sequencing and cancellation work |
-| Violentmonkey 2.50.0 | Chromium 159 | Browser API enabled + downloads permission | Automatic sequencing and cancellation work |
-| Violentmonkey 2.50.7 | Firefox 150 | Any mode | Automatic sequencing unavailable; manual fallback works |
+These results are reported manual evidence for the exact configurations above, not a claim that every release/browser/manager combination has been independently certified. Native Save As dialogs must be verified manually; the offline suite cannot certify them.
 
-Violentmonkey on Chromium requires the explicit **Settings | Backup → Use browser download API** option and the downloads permission. In Violentmonkey 2.50.7, `GM_info.downloadMode` reports `native` or `browser`; only `browser` selects the automatic path. The option is off by default and is located at **Settings | Backup → Use browser download API**. If the manager reports `native`, the manual Continue step is expected. A separate Google Chrome + Violentmonkey test with this option disabled and Sequential ON confirmed that the manual fallback works; exact versions were not supplied. Violentmonkey on Firefox uses a tab-based download path, so the manual step remains intentional even when Browser API is selected.
+In Tampermonkey, select **Browser API** for automatic sequencing. In Violentmonkey on Chromium, enable **Settings | Backup → Use browser download API** and grant the downloads permission. The capability gate relies on the manager-reported `GM_info.downloadMode`; if it reports `native`, the manual Continue fallback is expected. Violentmonkey on Firefox uses the manual fallback even when Browser API is selected. In Tampermonkey + Chrome, add `/\\.(md|html|pdf)$/` to **Whitelisted File Extensions** when using the Browser API download mode.
 
-A bare Tampermonkey/Chromium `not_succeeded` result is ambiguous. The release candidate treats it as non-blocking, continues the export, and records it in diagnostics; it does not report the result as confirmed cancellation or open a separate confirmation popup.
+A bare Tampermonkey/Chromium `not_succeeded` result is ambiguous. The implementation treats that result as non-blocking and records it in diagnostics; it does not treat it as confirmed cancellation. Detailed failures remain errors.
 
-These observations apply to the experimental download implementation and are not a claim that the current 1.5.12 release contains automatic sequencing.
+## Violentmonkey + Firefox limitation
+
+Violentmonkey routes Firefox downloads through an in-tab path rather than `browser.downloads` on supported Firefox versions. Its `GM_download` completion callback follows the userscript manager's in-tab handoff rather than a browser-download completion event, so it cannot safely tell the exporter when a native Save As dialog closes. The exporter deliberately uses the manual Continue step rather than arbitrary delays; diagnostics report `violentmonkey-firefox-tab-download` even when Browser API mode is selected. This is an implementation limitation of the manager/browser integration, not a defect in the exporter's sequencing state machine.
+
+For Chromium, use the Browser API option described above. The candidate logs `[ABX] Download sequencing capability` with the detected manager, browser, mode, and fallback reason whenever the sequential setting or PDF co-export ordering makes the capability relevant.
+
+References:
+
+- https://github.com/violentmonkey/violentmonkey/blob/v2.50.7/src/background/utils/requests.js
+- https://github.com/violentmonkey/violentmonkey/blob/v2.50.7/src/injected/content/requests.js
+- https://github.com/violentmonkey/violentmonkey/issues/2624
 
 ## PDF co-export ordering
 
