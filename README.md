@@ -80,6 +80,7 @@
 
 - **Search-to-Ask testing:** Manual verification reported before the v1.5.10 metadata bump covered standard Brave Search and Safe Search, including direct Ask, Back/Forward, an older sidebar conversation, and New Conversation. Answers and Sources matched where available, with no duplicate button.
 - **Automated regressions:** the offline suite covers first-use-off sequential preference behavior and independent checked/unchecked persistence on both supported hosts, default download order, the explicit Continue gate, the `GM_download` capability matrix, Blob URL cleanup, cancellation classification, ambiguous Tampermonkey/Chromium results, detailed failures, and fallback wiring. It uses synthetic state and does not test native Save As or an installed userscript manager.
+- **Reported v1.5.13 manual matrix:** Chrome 159.0.8154.113 with Tampermonkey 5.5.1 and Violentmonkey 2.50.0, and Firefox 150.0.3 with Tampermonkey 5.5.1 and Violentmonkey Beta 2.50.8. Browser API mode used automatic completion only where supported; Native mode and Violentmonkey on Firefox retained the manual Continue fallback. These are reported results for the listed configurations, not universal compatibility certification.
 - **Existing offline coverage:** 11/11 question-text/Markdown checks, 15/15 answer/Sources checks, and 6/6 shopping/diagnostics checks pass. Copy-label/version metadata, JavaScript syntax, and the mocked PDF-preview timeout lifecycle pass.
 - **PDF layout checks:** Reading table pagination and Contents-padding tests pass in headless Firefox 153.5.0 ESR with A4/0.5in/background-on settings. The tests cover repeated headers and long-table continuation as well as the Reading-only Contents inset. Headless/offline checks do not certify every browser's native print dialog or userscript-manager combination. Manual verification reported a native Reading-PDF pass in Firefox 150.0.3/Tampermonkey 5.5.0; this is one reported configuration, not an exhaustive matrix.
 - **Firefox clipboard handling** — observes the page's clipboard-write calls instead of trying to read the clipboard without a user gesture.
@@ -209,7 +210,7 @@ The exporter validates the sandboxed preview document before waiting for fonts a
 
 See [CHANGELOG.md](CHANGELOG.md) for public release history:
 
-- **v1.5.13 (integration candidate; not published)** — manager-aware download completion, parallel-versus-sequential companion downloads for PDF co-exports, Firefox page-realm capture/clipboard bridge, and sandboxed in-page PDF preview with an automatic close/retry fallback.
+- **v1.5.13** — manager-aware download completion, parallel-versus-sequential companion downloads for PDF co-exports, Firefox page-realm capture/clipboard bridge, clearer download controls, and sandboxed in-page PDF preview with an automatic close/retry fallback.
 - **v1.5.12** — remembers the optional Sequential downloads choice separately per Brave Search host, while retaining the explicit Continue gate and the `@grant none` release flow.
 - **v1.5.11** — preserves raw multiline question text; improves the PDF preview wait lifecycle and Reading layout while retaining long-table fragmentation and repeated headers.
 - **v1.5.10** — Search-to-Ask continuity across standard and Safe Search, with a version bump so managers can offer the update.
