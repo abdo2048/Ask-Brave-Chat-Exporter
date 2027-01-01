@@ -1,6 +1,6 @@
 # Ask Brave Chat Exporter — Technical Overview
 
-This note documents the v1.5.13 integration candidate. The published v1.5.12 release remains unchanged until the candidate is approved and published.
+This note documents the merged v1.5.13 source. Until its GitHub release and GreasyFork update are published, v1.5.12 remains the latest published userscript.
 
 ## Where it runs
 
@@ -33,7 +33,7 @@ The two PDF profiles use a sandboxed browser print preview. After validating the
 
 Reading PDF adds a top/side inset to its printed Contents page and keeps eligible compact heading/table groups with 1–8 body rows together when they fit. Larger and oversized tables can still fragment across pages with repeated headers. Print-friendly PDF and downloaded-HTML print styling remain separate.
 
-Theme, typography, format, print, and export preferences are saved locally. **Sequential downloads** is off on first use and its checked/unchecked choice is saved per page origin, so `search.brave.com` and `safe.search.brave.com` remember separate values. The published v1.5.12 artifact retains `@grant none`; the unpublished v1.5.13 integration candidate adds `GM_download`, `GM_info`, `unsafeWindow`, and manager-specific page-realm metadata.
+Theme, typography, format, print, and export preferences are saved locally. **Sequential downloads** is off on first use and its checked/unchecked choice is saved per page origin, so `search.brave.com` and `safe.search.brave.com` remember separate values. The published v1.5.12 artifact retains `@grant none`; the v1.5.13 source adds `GM_download`, `GM_info`, `unsafeWindow`, and manager-specific page-realm metadata.
 
 Automatic sequencing uses `GM_download` only when a supported manager reports Browser API mode. In Tampermonkey, select **Browser API**. In Violentmonkey, enable **Settings | Backup → Use browser download API** and grant the downloads permission; this is supported on Chromium. Violentmonkey on Firefox uses an in-tab download route and therefore keeps the manual **Continue to next file** step even if Browser API is selected. Native mode and unverified manager/browser combinations also use the manual gate; the exporter does not guess completion from delays. For PDF co-exports with reliable callbacks, companion downloads finish before native printing. OFF starts multiple companion downloads in parallel and waits for all callbacks; ON starts them one at a time. When callbacks are unavailable, PDF printing runs first, then ordinary downloads follow the selected setting. No PDF-specific confirmation popup is added.
 

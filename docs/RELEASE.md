@@ -40,19 +40,19 @@ The runtime body after the metadata block must be byte-identical to the GitHub a
 - GitHub uses `marked@15.0.12` from jsDelivr.
 - GreasyFork uses its hosted Marked script because external dependency forms used by GitHub are not accepted there.
 - Both currently resolve to Marked 15.0.12.
-- The 1.5.13 candidate adds `GM_download`, `GM_info`, and `unsafeWindow`; both publication variants must declare the same runtime grants.
-- The integration candidate uses `@sandbox JavaScript` for Tampermonkey's Firefox page bridge and `@inject-into page` for Violentmonkey page-world injection. These manager-specific metadata directives must be preserved in both variants where supported.
+- Version 1.5.13 adds `GM_download`, `GM_info`, and `unsafeWindow`; both publication variants must declare the same runtime grants.
+- Version 1.5.13 uses `@sandbox JavaScript` for Tampermonkey's Firefox page bridge and `@inject-into page` for Violentmonkey page-world injection. These manager-specific metadata directives must be preserved in both variants where supported.
 - Do not replace one platform's dependency form with the other's.
 
 ## Release checklist
 
-- [ ] Version bumped.
-- [ ] Changelog updated.
-- [ ] State document updated.
-- [ ] Syntax and offline tests pass.
-- [ ] Relevant browser/manual tests recorded, including required Browser API settings and fallback modes.
-- [ ] Root script hash recorded.
-- [ ] GitHub/GreasyFork body parity verified.
-- [ ] No private data or secrets included.
-- [ ] Previous release preserved.
+- [x] Version bumped.
+- [x] Changelog updated.
+- [x] State document updated.
+- [x] Syntax and offline tests pass.
+- [x] Relevant browser/manual tests recorded, including required Browser API settings and fallback modes.
+- [x] Root script hash recorded.
+- [x] GitHub/GreasyFork body parity verified.
+- [x] No private data or secrets included.
+- [x] Previous release preserved.
 - [ ] Owner approval obtained before publication.
