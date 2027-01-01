@@ -43,7 +43,7 @@
 ### Funciones principales
 
 - **Exportación multiformato** — selecciona Markdown (`.md`), HTML (`.html`), PDF, o combínalos en una sola acción de exportación.
-- **Descargas secuenciales** — opcionales y desactivadas en el primer uso; la elección se recuerda por separado en Brave Search estándar y Safe Search. Cuando el entorno lo admite, las descargas Markdown y HTML usan callbacks de `GM_download` para que cada diálogo Save As comience después de que termine la descarga anterior. Las combinaciones no compatibles usan la alternativa explícita **Continue to next file**. PDF mantiene su flujo de vista previa de impresión.
+- **Descargas secuenciales** — opcionales y desactivadas en el primer uso; la elección se recuerda por separado en Brave Search estándar y Safe Search. La secuenciación automática requiere el modo de descarga **Browser API**: selecciónalo en Tampermonkey o activa **Settings | Backup → Use browser download API** y el permiso de descargas en Violentmonkey para Chromium. Violentmonkey en Firefox utiliza una ruta de descarga en la pestaña y siempre conserva el paso manual **Continue to next file**. Los demás modos no compatibles utilizan la misma alternativa segura. En las exportaciones con PDF, los modos compatibles esperan a que terminen las descargas auxiliares antes de imprimir.
 - **Dos perfiles de PDF** — **Reading** mantiene tipografía a escala de pantalla, superficies claras de lector, Fuentes citadas disponibles y resultados de compras capturados. **Print-friendly** usa tipografía más pequeña a escala de impresión y oculta las Fuentes y las tarjetas de compras. Ambos abren una vista previa de impresión del navegador en sandbox para **Save as PDF**.
 - **Tres métodos de captura** — **Auto**, **API only** o **Clipboard only**.
 - **Títulos de conversación personalizados.**
@@ -114,7 +114,7 @@ Instala **Tampermonkey** (recomendado) o **Violentmonkey**:
 1. Abre una conversación de Ask directamente en [search.brave.com/ask](https://search.brave.com/ask) o [safe.search.brave.com/ask](https://safe.search.brave.com/ask), o empieza en cualquiera de las páginas de Brave Search y usa una consulta de seguimiento desde un resultado de búsqueda para entrar en Ask.
 2. Haz clic en el botón **💾 Export** en la esquina inferior derecha. Puede aparecer en la página de búsqueda y permanece disponible durante la transición; no se necesita recargar.
 3. Elige formatos, perfil de PDF si es necesario, método de captura, título, fuentes y opciones de impresión.
-4. Haz clic en **Export selected formats**. Si se selecciona PDF, usa **Save as PDF** en el diálogo de impresión del navegador. Cuando **Sequential downloads** esté activado, los entornos compatibles inician cada archivo después de que termine la descarga anterior; otros entornos muestran **Continue to next file** entre archivos.
+4. Haz clic en **Export selected formats**. Si se selecciona PDF, usa **Save as PDF** en el diálogo de impresión del navegador. Con PDF y otros formatos, los modos compatibles terminan las descargas auxiliares antes de imprimir. **Sequential downloads** controla si los archivos se descargan en paralelo (desactivado) o uno por uno (activado). La secuenciación automática requiere Browser API; Violentmonkey en Firefox y cualquier gestor en modo Native utilizan el paso manual **Continue to next file**.
 
 ## 🛑 Notas
 
@@ -129,7 +129,7 @@ Si el navegador solicita acceso al portapapeles, elige **Allow** cuando quieras 
 | Opción | Qué hace |
 |---|---|
 | **Formats** | Selecciona Markdown, HTML, PDF o cualquier combinación. Markdown y HTML se descargan como archivos; PDF abre la vista previa de impresión del navegador. |
-| **Sequential downloads** | Desactivado en el primer uso; tu elección se recuerda por separado en cada host de Brave Search. Cuando el entorno lo admite, `GM_download` inicia el siguiente archivo después de que termina la descarga anterior. Las combinaciones no compatibles muestran **Continue to next file**. La opción no detecta el cierre del diálogo nativo Save As en Firefox/Violentmonkey. |
+| **Sequential downloads** | Desactivado en el primer uso; tu elección se recuerda por separado en cada host de Brave Search. La secuenciación automática requiere Browser API. En Violentmonkey activa **Settings | Backup → Use browser download API** y concede el permiso de descargas; en Firefox se mantiene el paso manual. Sin PDF, activado serializa los archivos. Con PDF, los modos compatibles esperan a que terminen las descargas auxiliares: desactivado las inicia en paralelo; activado, una por una. Si no hay callbacks fiables, primero se imprime el PDF y después se inician las descargas normales. |
 | **PDF profile** | Elige **Reading** o **Print-friendly** para el PDF generado por el exportador. Las opciones de impresión HTML no afectan a estos perfiles. |
 | **Capture method** | Elige **Auto**, **API only** o **Clipboard only**. Comprobar las respuestas puede cambiar el contenido del portapapeles y tardar más en chats largos. |
 | **Include Sources when printing HTML** | Se aplica solo a Ctrl+P desde el HTML descargado; no cambia la vista en pantalla ni los perfiles de PDF directos. |
@@ -207,6 +207,7 @@ El exportador valida el documento de vista previa en sandbox antes de esperar la
 
 Consulta [CHANGELOG.md](CHANGELOG.md) para ver el historial de versiones públicas:
 
+- **v1.5.13 (candidato de integración; no publicado)** — finalización de descargas coordinada por el gestor, descargas auxiliares en paralelo o secuenciales para exportaciones PDF, puente de captura/portapapeles en el contexto de página de Firefox y vista previa PDF aislada con cierre/reintento automático.
 - **v1.5.12** — recuerda la elección opcional de **Sequential downloads** por separado en cada host de Brave Search, a la vez que mantiene la condición explícita Continue y el flujo de publicación `@grant none`.
 - **v1.5.11** — conserva el texto multilínea original de las preguntas; mejora el ciclo de vida de espera de la vista previa de PDF y el diseño de Reading, a la vez que mantiene la fragmentación de tablas largas y los encabezados repetidos.
 - **v1.5.10** — continuidad Search-to-Ask entre Brave Search estándar y Safe Search, con un incremento de versión para que los gestores puedan ofrecer la actualización.

@@ -11,8 +11,11 @@
 // @require      https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js
 // @require      https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js
 // @run-at       document-start
+// @inject-into  page
+// @sandbox      JavaScript
 // @grant        GM_download
 // @grant        GM_info
+// @grant        unsafeWindow
 // ==/UserScript==
 
 (function abxMain() {
@@ -241,6 +244,51 @@ function saveShoppingInPrint(v) {
 /* =========================================================================
  * API STATE CAPTURE
  * ========================================================================= */
+const __ABX_PAGE_WINDOW = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+const __ABX_PAGE_WORLD_DIRECT = __ABX_PAGE_WINDOW === window;
+function abxExportToPage(fn) {
+    if (typeof exportFunction === 'function') {
+        return exportFunction(fn, __ABX_PAGE_WINDOW, { allowCrossOriginArguments: true });
+    }
+    // Chromium Tampermonkey falls back to the page realm for @sandbox JavaScript.
+    // Violentmonkey is directed to @inject-into page. In either case the wrapper
+    // can be installed directly without a Firefox Xray/exportFunction bridge.
+    if (__ABX_PAGE_WORLD_DIRECT) return fn;
+    throw new Error('Page-world injection is required when Firefox exportFunction is unavailable.');
+}
+const __ABX_BRIDGE_DIAG = {
+    fetchInstalled: false, streamRequests: 0, streamResponses: 0,
+    streamEvents: 0, eventTypes: Object.create(null), textDeltaChars: 0,
+    inlineEntities: 0, citationEvents: 0, completedStreams: 0,
+    clipboardWriteTextCalls: 0, clipboardWriteCalls: 0, execCommandCopyCalls: 0,
+    clipboardCapturedChars: 0, clipboardHookError: null, execCommandHookError: null
+};
+function abxPublishBridgeDiagnostics() {
+    try {
+        const root = document.documentElement;
+        if (!root) return;
+        root.setAttribute('data-abx-js-sandbox-bridge', JSON.stringify({
+            fetchInstalled: __ABX_BRIDGE_DIAG.fetchInstalled,
+            streamRequests: __ABX_BRIDGE_DIAG.streamRequests,
+            streamResponses: __ABX_BRIDGE_DIAG.streamResponses,
+            streamEvents: __ABX_BRIDGE_DIAG.streamEvents,
+            eventTypes: Object.assign({}, __ABX_BRIDGE_DIAG.eventTypes),
+            textDeltaChars: __ABX_BRIDGE_DIAG.textDeltaChars,
+            inlineEntities: __ABX_BRIDGE_DIAG.inlineEntities,
+            citationEvents: __ABX_BRIDGE_DIAG.citationEvents,
+            completedStreams: __ABX_BRIDGE_DIAG.completedStreams,
+            clipboardWriteTextCalls: __ABX_BRIDGE_DIAG.clipboardWriteTextCalls,
+            clipboardWriteCalls: __ABX_BRIDGE_DIAG.clipboardWriteCalls,
+            clipboardWriteMethodPatched: false,
+            suppressedSyntheticClipboardWrites: __ABX_SUPPRESSED_SYNTHETIC_CLIPBOARD_WRITES,
+            pageRealmPromiseAvailable: __ABX_PAGE_PROMISE_AVAILABLE,
+            execCommandCopyCalls: __ABX_BRIDGE_DIAG.execCommandCopyCalls,
+            clipboardCapturedChars: __ABX_BRIDGE_DIAG.clipboardCapturedChars,
+            clipboardHookError: __ABX_BRIDGE_DIAG.clipboardHookError,
+            execCommandHookError: __ABX_BRIDGE_DIAG.execCommandHookError
+        }));
+    } catch (e) {}
+}
 const __ABX = window.__braveExporterData || (window.__braveExporterData = {
     convs: {},
     lastSeenAt: null,
@@ -273,58 +321,103 @@ function abxRelevantConversations() {
 
 const __ABX_CLIP = window.__ABX_clipboardCapture = { text: null, at: 0 };
 let __ABX_NATIVE_CLIPBOARD_WRITE_TEXT = null;
+let __ABX_SUPPRESS_NATIVE_CLIPBOARD_UNTIL = 0;
+let __ABX_SUPPRESSED_SYNTHETIC_CLIPBOARD_WRITES = 0;
+let __ABX_PAGE_PROMISE_AVAILABLE = false;
 
-/* --- Clipboard WRITE tap (Firefox has no user activation for readText) --- */
+function abxCreatePageResolvedPromise() {
+    // A Promise created in the userscript compartment can cross back into Brave
+    // as an Xray whose .then is not accessible to page code. Construct the
+    // already-resolved Promise with the page's own Promise constructor instead.
+    const pageWindow = __ABX_PAGE_WINDOW.wrappedJSObject || __ABX_PAGE_WINDOW;
+    const PagePromise = pageWindow && pageWindow.Promise;
+    if (!PagePromise || typeof PagePromise.resolve !== 'function') {
+        throw new Error('The page-realm Promise constructor is unavailable.');
+    }
+    const result = PagePromise.resolve();
+    __ABX_PAGE_PROMISE_AVAILABLE = true;
+    return result;
+}
+
+/* --- Clipboard capture: only primitive-safe methods are tapped --- */
+/* IMPORTANT:
+   Firefox exportFunction arguments are Xrays, not structured clones. Do NOT
+   wrap Clipboard.write(items): its page-owned ClipboardItem[] crosses the
+   compartment boundary as an Xray and can break Brave's native copy path.
+   Leave navigator.clipboard.write completely untouched. */
 (function patchClipboardWriters() {
     try {
-        const clip = navigator.clipboard;
-        if (clip) {
+        const clip = __ABX_PAGE_WINDOW.navigator && __ABX_PAGE_WINDOW.navigator.clipboard;
+        if (clip && (typeof exportFunction === 'function' || __ABX_PAGE_WORLD_DIRECT)) {
             const ow = clip.writeText;
             if (typeof ow === 'function') {
                 __ABX_NATIVE_CLIPBOARD_WRITE_TEXT = ow;
-                clip.writeText = function (text) {
-                    try { __ABX_CLIP.text = String(text); __ABX_CLIP.at = Date.now(); } catch (e) {}
-                    const p = ow.apply(this, arguments);
-                    return (p && typeof p.catch === 'function') ? p.catch(() => {}) : p;
-                };
-            }
-            const owr = clip.write;
-            if (typeof owr === 'function') {
-                clip.write = function (items) {
+                const wrappedWriteText = abxExportToPage(function (text) {
                     try {
-                        const item = items && items[0];
-                        if (item && item.types && item.types.indexOf('text/plain') !== -1) {
-                            item.getType('text/plain').then(b => b.text()).then(t => {
-                                __ABX_CLIP.text = String(t);
-                                __ABX_CLIP.at = Date.now();
-                            }).catch(() => {});
-                        }
+                        const copiedText = String(text);
+                        __ABX_CLIP.text = copiedText;
+                        __ABX_CLIP.at = Date.now();
+                        __ABX_BRIDGE_DIAG.clipboardWriteTextCalls++;
+                        __ABX_BRIDGE_DIAG.clipboardCapturedChars += copiedText.length;
+                        abxPublishBridgeDiagnostics();
                     } catch (e) {}
-                    const p = owr.apply(this, arguments);
-                    return (p && typeof p.catch === 'function') ? p.catch(() => {}) : p;
-                };
+                    // Exporter-triggered synthetic Copy clicks capture text but
+                    // must not try to write to the OS clipboard without user activation.
+                    if (Date.now() <= __ABX_SUPPRESS_NATIVE_CLIPBOARD_UNTIL) {
+                        __ABX_SUPPRESSED_SYNTHETIC_CLIPBOARD_WRITES++;
+                        abxPublishBridgeDiagnostics();
+                        try {
+                            return abxCreatePageResolvedPromise();
+                        } catch (pagePromiseError) {
+                            __ABX_BRIDGE_DIAG.clipboardHookError =
+                                String(pagePromiseError && pagePromiseError.message || pagePromiseError).slice(0, 200);
+                            abxPublishBridgeDiagnostics();
+                            // Do not return a privileged-compartment Promise to Brave.
+                            // Falling back to the native API preserves its contract,
+                            // though Firefox may reject the synthetic write for lack of activation.
+                            return ow.call(this, text);
+                        }
+                    }
+                    // A genuine user click still reaches Brave's native clipboard API.
+                    return ow.call(this, text);
+                });
+                clip.writeText = wrappedWriteText;
             }
         }
-    } catch (e) {}
+    } catch (e) {
+        __ABX_BRIDGE_DIAG.clipboardHookError = String(e && e.message || e).slice(0, 200);
+    }
+
     try {
-        const oe = document.execCommand;
-        if (typeof oe === 'function') {
-            document.execCommand = function (cmd) {
+        const pageDoc = __ABX_PAGE_WINDOW.document;
+        const oe = pageDoc.execCommand;
+        if (typeof oe === 'function' && (typeof exportFunction === 'function' || __ABX_PAGE_WORLD_DIRECT)) {
+            const wrappedExecCommand = abxExportToPage(function (cmd, showUI, value) {
                 if (cmd === 'copy') {
+                    __ABX_BRIDGE_DIAG.execCommandCopyCalls++;
                     try {
-                        const sel = window.getSelection();
+                        const sel = __ABX_PAGE_WINDOW.getSelection();
                         if (sel && sel.rangeCount > 0) {
-                            const t = sel.toString();
-                            if (t) { __ABX_CLIP.text = t; __ABX_CLIP.at = Date.now(); }
+                            const copiedText = sel.toString();
+                            if (copiedText) {
+                                __ABX_CLIP.text = copiedText;
+                                __ABX_CLIP.at = Date.now();
+                                __ABX_BRIDGE_DIAG.clipboardCapturedChars += copiedText.length;
+                            }
                         }
+                        abxPublishBridgeDiagnostics();
                     } catch (e) {}
                 }
-                return oe.apply(this, arguments);
-            };
+                // Forward explicit arguments rather than a cross-compartment
+                // arguments object. Preserve legacy execCommand parameters.
+                return oe.call(this, cmd, showUI, value);
+            });
+            pageDoc.execCommand = wrappedExecCommand;
         }
-    } catch (e) {}
+    } catch (e) {
+        __ABX_BRIDGE_DIAG.execCommandHookError = String(e && e.message || e).slice(0, 200);
+    }
 })();
-
 
 /* ABX-PATCH:question-guard */
 /* True only when BOTH questions are known and clearly different (prefix-tolerant). */
@@ -489,7 +582,10 @@ async function abxBuildVisibleConversation(mode) {
         const answer = answers[i] || '';
         if (!answer.trim()) return;
         answerCount++;
-        const match = answers.abxCopied && answers.abxCopied[i] ? abxMatchVisibleAnswer(question, answer) : null;
+        // API citations may also be matched against the visible-DOM fallback.
+        // The strict matcher still requires exact normalized question + answer
+        // identity and unambiguous citation signatures; it never guesses sources.
+        const match = abxMatchVisibleAnswer(question, answer);
         const shoppingMatch = abxMatchVisibleShopping(question, answer);
         if (match) matchedCount++;
         const assistantContent = match && mode !== 'clipboard' ? match.answerMd.trim() : answer;
@@ -690,6 +786,15 @@ function abxAttachShoppingResults(info, results) {
 function abxHandleEvent(evt, ctx) {
 
     if (!evt || typeof evt !== 'object' || !evt.type) return;
+    try {
+        __ABX_BRIDGE_DIAG.streamEvents++;
+        __ABX_BRIDGE_DIAG.eventTypes[evt.type] = (__ABX_BRIDGE_DIAG.eventTypes[evt.type] || 0) + 1;
+        if (evt.type === 'text_delta' && typeof evt.delta === 'string') __ABX_BRIDGE_DIAG.textDeltaChars += evt.delta.length;
+        if (evt.type === 'inline_entity') __ABX_BRIDGE_DIAG.inlineEntities++;
+        if (evt.type === 'augment_with_inline_citation') __ABX_BRIDGE_DIAG.citationEvents++;
+        if (evt.type === 'text_stop') abxPublishBridgeDiagnostics();
+        else if (__ABX_BRIDGE_DIAG.streamEvents % 20 === 0) abxPublishBridgeDiagnostics();
+    } catch (e) {}
 
     // IMPORTANT: Brave emits `inline_entity` and some `augment_with_*` events
     // with their OWN `conversation` field that points to a per-turn
@@ -954,12 +1059,151 @@ async function abxWaitForShoppingRunTools(timeoutMs) {
     if (remaining) await abxWaitWithTimeout(Promise.all(relevant.map(entry => entry.donePromise)), remaining);
 }
 
-/* --- fetch wrapper --- */
-const origFetch = window.fetch.bind(window);
+/* --- Fetch wrapper: page-realm install + explicitly exported Promise callbacks --- */
+const __ABX_ORIGINAL_PAGE_FETCH = __ABX_PAGE_WINDOW.fetch;
+const origFetch = __ABX_ORIGINAL_PAGE_FETCH.bind(__ABX_PAGE_WINDOW);
+
+function abxHandleFetchResponse(res, state) {
+    try {
+        abxRefreshLiveCtx(state.ctx);
+        if (state.isRunTool) {
+            Promise.resolve(state.runToolInfoPromise)
+                .then(info => {
+                    if (!info) return null;
+                    return res.clone().json().then(data => {
+                        abxCaptureRunToolResponse(info, data);
+                    });
+                })
+                .catch(() => {})
+                .then(() => abxFinishRunToolRequest(state.runToolTicket));
+            return res;
+        }
+
+        if (state.isStream && res.body && typeof res.body.tee === 'function') {
+            /* Tee instead of clone(): validated in Firefox/Tampermonkey.
+               Construct a page-realm Response before starting the diagnostic branch. */
+            const [pageSide, sniffSide] = res.body.tee();
+
+            let replacement;
+            let primaryError = null;
+            try {
+                const HeadersCtor = (res.headers && res.headers.constructor) || __ABX_PAGE_WINDOW.Headers;
+                const ResponseCtor = res.constructor || __ABX_PAGE_WINDOW.Response;
+                if (typeof HeadersCtor !== 'function' || typeof ResponseCtor !== 'function') {
+                    throw new Error('Page Response/Headers constructors are unavailable.');
+                }
+                const headers = new HeadersCtor(res.headers);
+                headers.delete('content-encoding');
+                headers.delete('content-length');
+                replacement = new ResponseCtor(pageSide, {
+                    status: res.status,
+                    statusText: res.statusText,
+                    headers
+                });
+            } catch (e) {
+                primaryError = e;
+                try {
+                    const HeadersCtor = __ABX_PAGE_WINDOW.Headers;
+                    const ResponseCtor = __ABX_PAGE_WINDOW.Response;
+                    if (typeof HeadersCtor !== 'function' || typeof ResponseCtor !== 'function') throw e;
+                    const headers = new HeadersCtor(res.headers);
+                    headers.delete('content-encoding');
+                    headers.delete('content-length');
+                    replacement = new ResponseCtor(pageSide, {
+                        status: res.status,
+                        statusText: res.statusText,
+                        headers
+                    });
+                } catch (fallbackError) {
+                    const message = 'Could not reconstruct the teed Brave response: '
+                        + String(primaryError && primaryError.message || primaryError)
+                        + ' | fallback: ' + String(fallbackError && fallbackError.message || fallbackError);
+                    throw new Error(message);
+                }
+            }
+
+            if (!replacement || replacement.bodyUsed) {
+                throw new Error('Replacement Brave response is missing or already consumed.');
+            }
+            try {
+                if (Number(replacement.status) !== Number(res.status)) throw new Error('Response status was not preserved.');
+                const beforeType = res.headers && res.headers.get('content-type');
+                const afterType = replacement.headers && replacement.headers.get('content-type');
+                if (beforeType && beforeType !== afterType) throw new Error('Response Content-Type was not preserved.');
+            } catch (e) {
+                throw e;
+            }
+
+            (async () => {
+                const rd = sniffSide.getReader();
+                const dc = new TextDecoder();
+                let buf = '';
+                try {
+                    while (true) {
+                        const { done, value } = await rd.read();
+                        if (done) break;
+                        buf += dc.decode(value, { stream: true });
+                        buf = buf.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+                        let i;
+                        while ((i = buf.indexOf('\n')) !== -1) {
+                            const line = buf.slice(0, i);
+                            buf = buf.slice(i + 1);
+                            if (!line.trim()) continue;
+                            try {
+                                let s = line.trim();
+                                if (s.indexOf('data:') === 0) s = s.slice(5).trim();
+                                if (!s || s === '[DONE]' || s === '"[DONE]"') continue;
+                                const obj = JSON.parse(s);
+                                if (obj && obj.type) abxHandleEvent(obj, state.ctx);
+                            } catch (e) {}
+                        }
+                    }
+                    if (buf.trim()) {
+                        try {
+                            let s = buf.trim();
+                            if (s.indexOf('data:') === 0) s = s.slice(5).trim();
+                            const obj = JSON.parse(s);
+                            if (obj && obj.type) abxHandleEvent(obj, state.ctx);
+                        } catch (e) {}
+                    }
+                    __ABX_BRIDGE_DIAG.streamResponses++;
+                    __ABX_BRIDGE_DIAG.completedStreams++;
+                    abxPublishBridgeDiagnostics();
+                } catch (e) {
+                    __ABX_BRIDGE_DIAG.streamResponses++;
+                    console.warn('[ABX] stream observer failed:', e);
+                    abxPublishBridgeDiagnostics();
+                }
+            })();
+
+            return replacement;
+        }
+
+        if (state.isState) {
+            res.clone().json().then(j => abxHandleState(state.url, j)).catch(() => {});
+        }
+        return res;
+    } catch (e) {
+        abxFinishRunToolRequest(state.runToolTicket);
+        // Never return the original response after tee(): its body has been locked.
+        console.error('[ABX] response bridge failed:', e);
+        throw e;
+    }
+}
+
+function abxHandleFetchRejection(error, state) {
+    abxFinishRunToolRequest(state.runToolTicket);
+    throw error;
+}
+
 var __abxFetchWrapper = function (input, init) {
     const url = (typeof input === 'string') ? input : (input && input.url) || '';
     const isStream = url.indexOf('/api/tap/v1/stream') !== -1;
-    const isState  = url.indexOf('/api/tap/v1/get_current_state') !== -1;
+    const isState = url.indexOf('/api/tap/v1/get_current_state') !== -1;
+    if (isStream) {
+        __ABX_BRIDGE_DIAG.streamRequests++;
+        abxPublishBridgeDiagnostics();
+    }
     const isRunTool = abxIsRunToolEndpoint(url);
 
     if (!isStream && !isState && !isRunTool) {
@@ -981,88 +1225,36 @@ var __abxFetchWrapper = function (input, init) {
             ctx = abxLiveCtx();
         }
     }
-
+    const state = { url, isStream, isState, isRunTool, ctx, runToolInfoPromise, runToolTicket };
     const promise = arguments.length >= 2 ? origFetch(input, init) : origFetch(input);
 
-    return promise.then(function (res) {
-        try {
-            abxRefreshLiveCtx(ctx);
-            if (isRunTool) {
-                Promise.resolve(runToolInfoPromise)
-                    .then(info => {
-                        if (!info) return null;
-                        return res.clone().json().then(data => {
-                            abxCaptureRunToolResponse(info, data);
-                        });
-                    })
-                    .catch(() => {})
-                    .then(() => abxFinishRunToolRequest(runToolTicket));
-                return res;
-            }
-            if (isStream && res.body && typeof res.body.tee === 'function') {
-                /* tee() instead of clone(): Firefox clone() starves streaming branches. */
-                const [pageSide, sniffSide] = res.body.tee();
-
-                (async () => {
-                    const rd = sniffSide.getReader();
-                    const dc = new TextDecoder();
-                    let buf = '';
-                    try {
-                        while (true) {
-                            const { done, value } = await rd.read();
-                            if (done) break;
-                            buf += dc.decode(value, { stream: true });
-                            buf = buf.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-                            let i;
-                            while ((i = buf.indexOf('\n')) !== -1) {
-                                const line = buf.slice(0, i);
-                                buf = buf.slice(i + 1);
-                                if (!line.trim()) continue;
-                                try {
-                                    let s = line.trim();
-                                    if (s.indexOf('data:') === 0) s = s.slice(5).trim();
-                                    if (!s || s === '[DONE]' || s === '"[DONE]"') continue;
-                                    const obj = JSON.parse(s);
-                                    if (obj && obj.type) abxHandleEvent(obj, ctx);
-                                } catch (e) {}
-                            }
-                        }
-                        if (buf.trim()) {
-                            try {
-                                let s = buf.trim();
-                                if (s.indexOf('data:') === 0) s = s.slice(5).trim();
-                                const obj = JSON.parse(s);
-                                if (obj && obj.type) abxHandleEvent(obj, ctx);
-                            } catch (e) {}
-                        }
-                    } catch (e) {}
-                })();
-
-                const headers = new Headers(res.headers);
-                headers.delete('content-encoding');
-                headers.delete('content-length');
-                return new Response(pageSide, {
-                    status: res.status,
-                    statusText: res.statusText,
-                    headers
-                });
-            }
-
-            if (isState) {
-                res.clone().json().then(j => abxHandleState(url, j)).catch(() => {});
-            }
-        } catch (e) {
-            abxFinishRunToolRequest(runToolTicket);
-        }
-        return res;
-    }, function (error) {
-        abxFinishRunToolRequest(runToolTicket);
-        throw error;
+    // A page-owned Promise receives page-exported fulfillment and rejection callbacks.
+    // This follows the successful standalone bridge probe.
+    const onResponse = abxExportToPage(function (res) {
+        return abxHandleFetchResponse(res, state);
     });
+    const onRejection = abxExportToPage(function (error) {
+        return abxHandleFetchRejection(error, state);
+    });
+    return promise.then(onResponse, onRejection);
 };
 
-try { window.fetch = __abxFetchWrapper; }
-catch (e) { console.warn('[ABX] fetch wrapper not installable here.'); }
+try {
+    const __abxPageFetchWrapper = abxExportToPage(__abxFetchWrapper);
+    __ABX_PAGE_WINDOW.fetch = __abxPageFetchWrapper;
+    // Do not compare against the exported function object: Firefox may expose a
+    // cross-compartment wrapper with different identity. Compare to the original
+    // page Fetch reference, as in the standalone successful probe.
+    __ABX_BRIDGE_DIAG.fetchInstalled =
+        typeof __ABX_PAGE_WINDOW.fetch === 'function'
+        && __ABX_PAGE_WINDOW.fetch !== __ABX_ORIGINAL_PAGE_FETCH;
+    abxPublishBridgeDiagnostics();
+    if (!__ABX_BRIDGE_DIAG.fetchInstalled) throw new Error('Page window.fetch did not change after assignment.');
+} catch (e) {
+    __ABX_BRIDGE_DIAG.fetchInstalled = false;
+    console.warn('[ABX] page fetch wrapper installation failed:', e);
+    abxPublishBridgeDiagnostics();
+}
 
 /* --- XHR backup --- */
 const OrigXHR = window.XMLHttpRequest;
@@ -1735,9 +1927,18 @@ function showExportDialog() {
         <div class="export-dialog-sequential" role="group" aria-labelledby="sequential-download-label" aria-describedby="sequential-download-help">
             <label class="export-dialog-option" for="sequential-downloads">
                 <input type="checkbox" id="sequential-downloads" ${loadSequentialDownloads() ? 'checked' : ''}>
-                <span id="sequential-download-label">Wait for each Save As dialog</span>
+                <span class="export-dialog-sequential-copy">
+                    <strong id="sequential-download-label">Download files one at a time</strong>
+                    <small id="sequential-download-help">Where supported, the next Save As prompt opens after the current download finishes. Otherwise, use Continue to next file.</small>
+                </span>
             </label>
-            <p id="sequential-download-help" class="export-dialog-hint">Off by default. With Tampermonkey Browser API or Violentmonkey on Chromium, each Save As dialog starts after the previous download completes. Other managers/browsers use the Continue to next file popup because they cannot reliably detect when a native Save As dialog closes. When disabled, downloads use native browser behavior and may open together or be queued by the browser. PDF keeps its print-preview flow.</p>
+            <details class="export-dialog-sequential-details">
+                <summary class="export-dialog-summary">Compatibility and PDF behavior</summary>
+                <div class="export-dialog-sequential-info">
+                    <p>Automatic sequencing requires Browser API mode. In Tampermonkey, select Browser API. In Violentmonkey on Chromium, open Settings | Backup → Use browser download API and grant the downloads permission. Violentmonkey on Firefox and other unsupported modes use the manual Continue to next file step.</p>
+                    <p>When PDF is selected with Markdown or HTML, supported modes wait for companion downloads before opening the print dialog. With this option off, companion files can start in parallel; with it on, they start one at a time. Without reliable completion callbacks, PDF printing opens first and downloads follow.</p>
+                </div>
+            </details>
         </div>
 
         <details id="capture-method-block" class="export-dialog-field" aria-labelledby="capture-method-label" aria-describedby="capture-method-help capture-method-note">
@@ -1966,17 +2167,9 @@ function showExportDialog() {
             return;
         }
         const settings = getDialogSettings();
-        let printWindow = null;
-        if (exportPdf) {
-            try { printWindow = window.open('about:blank', '_blank'); } catch (e) {}
-            if (!printWindow) {
-                alert('The PDF preview was blocked. Allow pop-ups for search.brave.com, then try again.');
-                return;
-            }
-        }
         closeDialog();
         startExport(settings.title, exportMd, exportHtml, settings.chosenMode,
-            settings.sourcesInPrint, exportPdf ? settings.pdfProfile : null, printWindow, settings.pdfProfile, settings.shoppingInPrint, settings.sequentialDownloads);
+            settings.sourcesInPrint, exportPdf ? settings.pdfProfile : null, settings.pdfProfile, settings.shoppingInPrint, settings.sequentialDownloads);
     };
 
     const handleEnterKey = function (e) {
@@ -2008,41 +2201,37 @@ function prepareSandboxedPrintHTML(html) {
     return safeHTML;
 }
 
-function printHTMLInPopup(printWindow, html) {
+function printHTMLInPageFrame(html, suggestedFilename) {
     return new Promise((resolve, reject) => {
-        if (!printWindow || printWindow.closed) { resolve(); return; }
+        let host = null;
         let frame = null;
-        let previewBlobUrl = null;
         let timeoutId = null;
         let settled = false;
-        const revokePreviewURL = () => {
-            if (!previewBlobUrl) return;
-            try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
-            previewBlobUrl = null;
-        };
+
         const finish = (error) => {
             if (settled) return;
             settled = true;
             if (timeoutId !== null) clearTimeout(timeoutId);
             if (frame) frame.removeEventListener('load', onFrameLoad);
-            if (error) reject(error); else resolve();
+            if (error) {
+                if (host && host.parentNode) host.remove();
+                reject(error);
+            } else {
+                resolve();
+            }
         };
         const closePreview = () => {
-            try { if (printWindow && !printWindow.closed) printWindow.close(); } catch (e) {}
-            setTimeout(revokePreviewURL, 0);
-            finish();
-        };
-        const onPopupPageHide = () => {
-            revokePreviewURL();
+            if (host && host.parentNode) host.remove();
             finish();
         };
         const onFrameLoad = () => {
-            if (settled || !frame || !previewBlobUrl) return;
+            if (settled || !frame) return;
             try {
+                // srcdoc inherits the page origin. allow-same-origin lets this
+                // userscript inspect the frame without touching a popup WindowProxy.
                 const previewWindow = frame.contentWindow;
                 const doc = frame.contentDocument;
-                if (!previewWindow || previewWindow.location.href !== previewBlobUrl) return;
-                if (!doc || !doc.body || !doc.querySelector('.container')) {
+                if (!previewWindow || !doc || !doc.body || !doc.querySelector('.container')) {
                     finish(new Error('The PDF preview could not load its isolated print document.'));
                     return;
                 }
@@ -2051,26 +2240,118 @@ function printHTMLInPopup(printWindow, html) {
                     timeoutId = null;
                 }
                 frame.style.visibility = 'visible';
-                const status = printWindow.document.getElementById('abx-print-status');
-                const closeButton = printWindow.document.getElementById('abx-print-close');
+                const status = host.querySelector('#abx-print-status');
+                const closeButton = host.querySelector('#abx-print-close');
                 if (status) status.style.display = 'none';
-                if (closeButton) closeButton.addEventListener('click', closePreview);
+                if (closeButton) closeButton.style.display = 'block';
+
                 const fontsReady = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve();
-                if (doc.title) printWindow.document.title = doc.title;
                 const fontTimeout = new Promise(resolveFonts => setTimeout(resolveFonts, 1800));
-                Promise.race([Promise.resolve(fontsReady).catch(() => {}), fontTimeout]).then(() => {
-                    if (settled || printWindow.closed) return;
+                const schedulePaint = callback => {
+                    if (typeof requestAnimationFrame === 'function') {
+                        requestAnimationFrame(callback);
+                    } else {
+                        setTimeout(callback, 16);
+                    }
+                };
+                const twoPaints = new Promise(resolvePaint => {
+                    schedulePaint(() => schedulePaint(resolvePaint));
+                });
+                Promise.race([Promise.resolve(fontsReady).catch(() => {}), fontTimeout])
+                    .then(() => twoPaints)
+                    .then(() => {
+                    if (settled || !host || !host.parentNode) return;
                     try {
-                        /* Keep an explicit close control available independently of
-                           afterprint timing; Save and Cancel both leave the preview open. */
-                        if (closeButton) closeButton.style.display = 'block';
-                        printWindow.focus();
-                        previewWindow.focus();
                         if (typeof previewWindow.print !== 'function') {
                             throw new Error('The PDF preview is ready but printing is unavailable.');
                         }
-                        previewWindow.print();
-                        finish();
+
+                        const retryButton = host.querySelector('#abx-print-retry');
+                        const attemptPrint = (attemptSource) => {
+                            let beforePrintFired = false;
+                            const markBeforePrint = () => { beforePrintFired = true; };
+                            const startedAt = Date.now();
+                            const originalDocumentTitle = document.title;
+                            const shouldSetSuggestedTitle = typeof suggestedFilename === 'string'
+                                && suggestedFilename.trim().length > 0;
+                            previewWindow.addEventListener('beforeprint', markBeforePrint, { once: true });
+                            try {
+                                // Chromium derives the PDF Save As suggestion from the
+                                // initiating tab title, not reliably from an iframe's
+                                // document title. Present the export's sanitized name
+                                // while the native print flow is initialized.
+                                if (shouldSetSuggestedTitle) document.title = suggestedFilename;
+
+                                // Restore focus to the host, iframe element, and
+                                // child browsing context. The host document can report
+                                // focus while Firefox has not actually activated the
+                                // iframe that owns the print request.
+                                window.focus();
+                                if (frame && typeof frame.focus === 'function') frame.focus();
+                                previewWindow.focus();
+                                previewWindow.print();
+                            } catch (printError) {
+                                previewWindow.removeEventListener('beforeprint', markBeforePrint);
+                                console.warn('[ABX] PDF print invocation failed:', printError);
+                                status.textContent = 'Firefox could not start the Print dialog automatically. Click “Open print dialog” to retry.';
+                                status.style.display = 'grid';
+                                if (retryButton) retryButton.style.display = 'block';
+                                if (closeButton) closeButton.style.display = 'block';
+                                return;
+                            } finally {
+                                // Do not leave Brave's own tab title changed after the
+                                // print request has been handed to the browser.
+                                if (shouldSetSuggestedTitle) document.title = originalDocumentTitle;
+                            }
+                            previewWindow.removeEventListener('beforeprint', markBeforePrint);
+                            const elapsedMs = Date.now() - startedAt;
+                            // Some Firefox iframe print paths open the native dialog but
+                            // do not deliver beforeprint to this listener. MDN documents
+                            // that print() blocks while the dialog is open. Treat a call
+                            // that blocks for a short minimum interval as having entered
+                            // the print flow; an immediate silent return still gets retry.
+                            const printFlowStarted = beforePrintFired || elapsedMs >= 250;
+                            const previewDocument = frame && frame.contentDocument;
+                            const activeElement = document.activeElement;
+                            const previewActiveElement = previewDocument && previewDocument.activeElement;
+                            const userActivation = previewWindow.navigator && previewWindow.navigator.userActivation;
+                            console.info('[ABX] PDF print attempt:', {
+                                source: attemptSource,
+                                beforeprint: beforePrintFired,
+                                elapsedMs,
+                                printFlowStarted,
+                                pageHasFocus: document.hasFocus(),
+                                visibilityState: document.visibilityState,
+                                previewFrameConnected: !!(frame && frame.isConnected),
+                                previewFrameIsActiveElement: activeElement === frame,
+                                activeElementTag: activeElement && activeElement.tagName || null,
+                                activeElementId: activeElement && activeElement.id || null,
+                                previewDocumentReadyState: previewDocument && previewDocument.readyState || null,
+                                previewDocumentHasFocus: previewDocument && typeof previewDocument.hasFocus === 'function'
+                                    ? previewDocument.hasFocus() : null,
+                                previewActiveElementTag: previewActiveElement && previewActiveElement.tagName || null,
+                                userActivationActive: userActivation ? userActivation.isActive : null
+                            });
+
+                            if (printFlowStarted) {
+                                // Close after the native print call returns. In Firefox,
+                                // this is normally after the user saves or cancels.
+                                closePreview();
+                            } else {
+                                // An immediate return without beforeprint is the
+                                // best signal available that the browser silently
+                                // skipped printing (for example, due to an inactive frame).
+                                status.textContent = 'The browser did not start the Print dialog automatically. Click “Open print dialog” to retry.';
+                                status.style.display = 'grid';
+                                if (retryButton) retryButton.style.display = 'block';
+                                if (closeButton) closeButton.style.display = 'block';
+                            }
+                        };
+
+                        if (retryButton) {
+                            retryButton.addEventListener('click', () => attemptPrint('user-retry'), { once: true });
+                        }
+                        attemptPrint('automatic');
                     } catch (err) {
                         finish(err);
                     }
@@ -2079,26 +2360,54 @@ function printHTMLInPopup(printWindow, html) {
                 finish(err);
             }
         };
+
         try {
-            const outer = printWindow.document;
-            outer.open();
-            outer.write('<!doctype html><html><head><meta charset="utf-8"><title>Preparing PDF preview…</title>' +
-                '<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff;font:15px/1.5 system-ui,sans-serif;color:#334155}#abx-print-status{position:fixed;inset:0;display:grid;place-items:center}#abx-print-frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;visibility:hidden}#abx-print-close{display:none;position:fixed;right:14px;top:14px;z-index:5;padding:9px 14px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#0f172a;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.16)}#abx-print-close:focus-visible{outline:3px solid #4f46e5;outline-offset:2px}@media print{#abx-print-status,#abx-print-close{display:none!important}}</style>' +
-                '</head><body><div id="abx-print-status" role="status">Preparing PDF preview…</div>' +
-                '<button type="button" id="abx-print-close" aria-label="Close PDF preview">Close preview</button>' +
-                '<iframe id="abx-print-frame" title="PDF print preview" sandbox="allow-same-origin allow-modals"></iframe></body></html>');
-            outer.close();
-            frame = outer.getElementById('abx-print-frame');
-            if (!frame) { finish(new Error('Could not create the PDF preview frame.')); return; }
-            printWindow.addEventListener('pagehide', onPopupPageHide, { once: true });
-            const printableHTML = prepareSandboxedPrintHTML(html);
-            previewBlobUrl = 'about:srcdoc';
+            host = document.createElement('div');
+            host.id = 'abx-print-preview-overlay';
+            host.setAttribute('role', 'dialog');
+            host.setAttribute('aria-label', 'PDF print preview');
+            host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#fff;overflow:hidden;';
+
+            const status = document.createElement('div');
+            status.id = 'abx-print-status';
+            status.setAttribute('role', 'status');
+            status.textContent = 'Preparing PDF preview…';
+            status.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;background:#fff;color:#334155;font:15px/1.5 system-ui,sans-serif;z-index:2;';
+
+            frame = document.createElement('iframe');
+            frame.id = 'abx-print-frame';
+            frame.title = 'PDF print preview';
+            frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
+            frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;visibility:hidden;';
+
+            const retryButton = document.createElement('button');
+            retryButton.id = 'abx-print-retry';
+            retryButton.type = 'button';
+            retryButton.textContent = 'Open print dialog';
+            retryButton.setAttribute('aria-label', 'Open PDF print dialog');
+            retryButton.style.cssText = 'display:none;position:absolute;right:14px;top:64px;z-index:5;padding:9px 14px;border:1px solid #4f46e5;border-radius:7px;background:#4f46e5;color:#fff;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.16);';
+
+            const closeButton = document.createElement('button');
+            closeButton.id = 'abx-print-close';
+            closeButton.type = 'button';
+            closeButton.textContent = 'Close preview';
+            closeButton.setAttribute('aria-label', 'Close PDF preview');
+            closeButton.style.cssText = 'display:none;position:absolute;right:14px;top:14px;z-index:5;padding:9px 14px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#0f172a;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.16);';
+            closeButton.addEventListener('click', closePreview);
+
+            host.appendChild(status);
+            host.appendChild(frame);
+            host.appendChild(retryButton);
+            host.appendChild(closeButton);
+            (document.body || document.documentElement).appendChild(host);
+
             frame.addEventListener('load', onFrameLoad);
             timeoutId = setTimeout(() => finish(new Error('The PDF preview did not finish loading.')), 20000);
+            const printableHTML = prepareSandboxedPrintHTML(html);
             const isFF = /Firefox\//.test(navigator.userAgent);
             frame.srcdoc = isFF
-              ? printableHTML.replace(/(<a\b[^>]*?\shref=")#/g, '$1about:srcdoc#')
-              : printableHTML;
+                ? printableHTML.replace(/(<a\b[^>]*?\shref=")#/g, '$1about:srcdoc#')
+                : printableHTML;
         } catch (err) {
             finish(err);
         }
@@ -2108,7 +2417,7 @@ function printHTMLInPopup(printWindow, html) {
 /* =========================================================================
  * EXPORT FLOW
  * ========================================================================= */
-async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInPrint, pdfMode, printWindow, selectedPdfProfile, shoppingInPrint, sequentialDownloads) {
+async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInPrint, pdfMode, selectedPdfProfile, shoppingInPrint, sequentialDownloads) {
     showOverlay();
     const mode = modeOverride || CONFIG.EXPORT_MODE || 'auto';
     const diagnosticAttempt = abxBeginExportDiagnostics({
@@ -2125,8 +2434,26 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
         abxUpdateExportDiagnostics(diagnosticAttempt, conversation);
 
         const chatUrl = getCurrentChatURL();
-        const automaticSequentialDownloads = sequentialDownloads && abxCanUseAutomaticSequentialDownloads();
+        const downloadCapability = abxGetAutomaticDownloadCapability();
+        const canTrackDownloadCompletion = downloadCapability.supported;
+        // Log capability only when the decision affects ordering. This explains
+        // why a manual Continue step appears without exposing conversation data.
+        if (sequentialDownloads || (pdfMode && (exportMd || exportHtml))) {
+            console.info('[ABX] Download sequencing capability:', downloadCapability);
+        }
+        const automaticSequentialDownloads = sequentialDownloads && canTrackDownloadCompletion;
+        // A PDF print dialog must not overlap an unresolved Save As dialog.
+        // Use manager completion callbacks for companion files whenever PDF
+        // is selected. The optional setting still controls whether multiple
+        // companion downloads run in parallel (OFF) or one at a time (ON).
+        const automaticPdfDownloads = !!pdfMode && !!(exportMd || exportHtml) && canTrackDownloadCompletion;
+        const useAutomaticDownloads = automaticSequentialDownloads || automaticPdfDownloads;
+        const parallelPdfDownloads = automaticPdfDownloads && !sequentialDownloads;
+        // In unsupported modes, preserve the explicit handoff instead of
+        // pretending a download callback means the native Save As dialog closed.
         const manualSequentialDownloads = sequentialDownloads && !automaticSequentialDownloads;
+        const printPdfBeforeDownloads = !!pdfMode && !automaticPdfDownloads;
+        const pendingPdfDownloads = [];
         let previousDownloadFilename = null;
         let cancelledDownloads = 0;
         let ambiguousDownloads = 0;
@@ -2135,14 +2462,35 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
             if (downloadResult.cancelled) cancelledDownloads += 1;
             else if (downloadResult.ambiguous) ambiguousDownloads += 1;
         };
+        const startSelectedDownload = async (content, filename, mime) => {
+            const downloadPromise = downloadFile(content, filename, mime, useAutomaticDownloads);
+            if (parallelPdfDownloads) {
+                // Keep the default parallel behavior for Markdown + HTML when
+                // Sequential downloads is OFF, but wait for both callbacks
+                // before starting the PDF print flow.
+                pendingPdfDownloads.push(Promise.resolve(downloadPromise).then(handleDownloadResult));
+                return;
+            }
+            handleDownloadResult(await downloadPromise);
+        };
+        const printPdf = async () => {
+            failureCategory = 'pdf-preview';
+            updateOverlay(pdfMode === 'reading' ? 'Preparing reading PDF preview...' : 'Preparing print PDF preview...');
+            const pdfHTML = generateHTML(title, conversation, usedMode, sourcesInPrint, { pdfMode: pdfMode, chatUrl: chatUrl });
+            if (!pdfHTML) throw new Error('PDF preview HTML could not be generated.');
+            await printHTMLInPageFrame(pdfHTML, sanitizeFilename(title));
+        };
+        // When a manager cannot report completion, print first. Ordinary
+        // downloads begin only after the print call returns, avoiding overlap
+        // without adding a PDF-specific confirmation popup.
+        if (printPdfBeforeDownloads) await printPdf();
         if (exportMd) {
             failureCategory = 'markdown-export';
             updateOverlay('Generating Markdown...');
             const md = generateMarkdown(title, conversation, usedMode, chatUrl);
             const mdFilename = sanitizeFilename(title) + '.md';
             previousDownloadFilename = mdFilename;
-            const downloadResult = await downloadFile(md, mdFilename, 'text/markdown', automaticSequentialDownloads);
-            handleDownloadResult(downloadResult);
+            await startSelectedDownload(md, mdFilename, 'text/markdown');
         }
         if (exportHtml) {
             failureCategory = 'html-export';
@@ -2153,17 +2501,15 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
                 if (manualSequentialDownloads && previousDownloadFilename) {
                     await abxWaitForNextDownload(previousDownloadFilename, htmlFilename);
                 }
-                const downloadResult = await downloadFile(html, htmlFilename, 'text/html', automaticSequentialDownloads);
-                handleDownloadResult(downloadResult);
+                await startSelectedDownload(html, htmlFilename, 'text/html');
                 previousDownloadFilename = htmlFilename;
             }
         }
-        if (pdfMode) {
-            failureCategory = 'pdf-preview';
-            updateOverlay(pdfMode === 'reading' ? 'Preparing reading PDF preview...' : 'Preparing print PDF preview...');
-            const pdfHTML = generateHTML(title, conversation, usedMode, sourcesInPrint, { pdfMode: pdfMode, chatUrl: chatUrl });
-            if (!pdfHTML) throw new Error('PDF preview HTML could not be generated.');
-            await printHTMLInPopup(printWindow, pdfHTML);
+        if (pendingPdfDownloads.length) {
+            await Promise.all(pendingPdfDownloads);
+        }
+        if (pdfMode && !printPdfBeforeDownloads) {
+            await printPdf();
         }
 
         diagnosticAttempt.counts.cancelledDownloads = cancelledDownloads;
@@ -2183,7 +2529,6 @@ async function startExport(title, exportMd, exportHtml, modeOverride, sourcesInP
     } catch (err) {
         abxFinishExportDiagnostics(diagnosticAttempt, failureCategory);
         console.error('Export failed:', err);
-        if (printWindow && !printWindow.closed) printWindow.close();
         alert('Export failed: ' + (err && err.message ? err.message : String(err)));
         hideOverlay();
     }
@@ -2197,12 +2542,20 @@ async function clickAndCapture(button, timeoutMs) {
     if (timeoutMs == null) timeoutMs = 800;
     __ABX_CLIP.text = null;
     const before = __ABX_CLIP.at;
-    try { button.click(); } catch (e) { return null; }
+    __ABX_SUPPRESS_NATIVE_CLIPBOARD_UNTIL = Date.now() + 1200;
+    try { button.click(); } catch (e) {
+        __ABX_SUPPRESS_NATIVE_CLIPBOARD_UNTIL = 0;
+        return null;
+    }
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
-        if (__ABX_CLIP.text !== null && __ABX_CLIP.at >= before) return __ABX_CLIP.text;
+        if (__ABX_CLIP.text !== null && __ABX_CLIP.at >= before) {
+            __ABX_SUPPRESS_NATIVE_CLIPBOARD_UNTIL = 0;
+            return __ABX_CLIP.text;
+        }
         await sleep(30);
     }
+    __ABX_SUPPRESS_NATIVE_CLIPBOARD_UNTIL = 0;
     return null;
 }
 
@@ -4215,7 +4568,7 @@ function abxWaitForNextDownload(completedFilename, nextFilename) {
 
         const message = document.createElement('p');
         message.id = 'abx-sequential-download-help';
-        message.textContent = 'Handle ' + String(completedFilename) + ' in your browser, then click below to start ' + String(nextFilename) + '.';
+        message.textContent = 'Automatic Save As completion is unavailable in this manager/browser mode. Finish ' + String(completedFilename) + ' in your browser, then click below to start ' + String(nextFilename) + '.';
         message.style.cssText = 'margin:0 0 18px;overflow-wrap:anywhere;';
 
         const button = document.createElement('button');
@@ -4259,19 +4612,41 @@ function escapeHtml(text) {
     d.textContent = text == null ? '' : text;
     return d.innerHTML;
 }
-function abxCanUseAutomaticSequentialDownloads() {
-    if (typeof GM_download !== 'function' || typeof GM_info === 'undefined') return false;
-    const info = GM_info;
-    // Native download modes cannot report when a browser Save As dialog closes.
-    if (!info || info.downloadMode !== 'browser') return false;
-    const browserName = info.platform && info.platform.browserName;
-    const isFirefox = browserName
-        ? String(browserName).toLowerCase() === 'firefox'
-        : /Firefox\//.test(navigator.userAgent);
-    // Violentmonkey routes Firefox through a native tab download even when its
-    // setting says Browser API, so its callback cannot sequence Save As dialogs.
-    if (info.scriptHandler === 'Violentmonkey' && isFirefox) return false;
-    return true;
+/* Completion-aware sequencing needs the manager's browser-download path.
+ * Merely having GM_download is not enough: Native mode and Firefox's
+ * Violentmonkey tab-download route cannot reliably signal Save As completion.
+ * Keep unsupported combinations on the explicit Continue fallback rather
+ * than guessing with a delay. */
+function abxGetAutomaticDownloadCapability() {
+    const info = typeof GM_info !== 'undefined' && GM_info ? GM_info : null;
+    const scriptHandler = info && info.scriptHandler ? String(info.scriptHandler) : 'Unknown';
+    const manager = scriptHandler.toLowerCase();
+    const reportedBrowser = info && info.platform && info.platform.browserName
+        ? String(info.platform.browserName) : '';
+    const userAgent = typeof navigator !== 'undefined' ? String(navigator.userAgent || '') : '';
+    const isFirefox = /firefox/i.test(reportedBrowser) || /Firefox\//.test(userAgent);
+    const browser = reportedBrowser || (isFirefox ? 'Firefox' : 'Unknown');
+    const downloadMode = info && info.downloadMode ? String(info.downloadMode).toLowerCase() : 'unknown';
+
+    const result = (supported, reason) => ({
+        supported, scriptHandler, browser, downloadMode, reason
+    });
+    if (typeof GM_download !== 'function') return result(false, 'gm-download-unavailable');
+    if (!info) return result(false, 'manager-info-unavailable');
+    if (manager !== 'tampermonkey' && manager !== 'violentmonkey') {
+        return result(false, 'unsupported-manager');
+    }
+    // Violentmonkey uses an in-tab download path on Firefox (79+), bypassing
+    // browser.downloads even when its Browser API preference is selected.
+    if (manager === 'violentmonkey' && isFirefox) {
+        return result(false, 'violentmonkey-firefox-tab-download');
+    }
+    // Only Browser API mode supplies the completion semantics required here.
+    if (downloadMode !== 'browser') {
+        return result(false, downloadMode === 'unknown'
+            ? 'browser-api-mode-unavailable' : 'browser-api-mode-not-enabled');
+    }
+    return result(true, 'browser-api-completion-callbacks');
 }
 
 function abxDownloadErrorText(result) {
@@ -4305,6 +4680,12 @@ function downloadFile(content, filename, mime, waitForCompletion) {
     // Preserve the stable release's native behavior unless automatic sequential
     // downloads were explicitly requested and the manager supports them.
     if (!waitForCompletion) {
+        console.info('[ABX] Download handoff:', {
+            method: 'anchor',
+            phase: 'started',
+            mimeType: mime,
+            completionObservable: false
+        });
         const blob = new Blob([content], { type: mime });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -4314,9 +4695,17 @@ function downloadFile(content, filename, mime, waitForCompletion) {
         return Promise.resolve();
     }
     if (typeof GM_download !== 'function') {
-        return Promise.reject(new Error('GM_download is unavailable. Turn off “Wait for each Save As dialog” or use a userscript manager that supports GM_download.'));
+        return Promise.reject(new Error('GM_download is unavailable. Turn off “Download files one at a time” or use a userscript manager that supports GM_download.'));
     }
     const blob = new Blob([content], { type: mime });
+    const downloadStartedAt = Date.now();
+    console.info('[ABX] Download handoff:', {
+        method: 'GM_download',
+        phase: 'started',
+        mimeType: mime,
+        downloadMode: typeof GM_info !== 'undefined' && GM_info ? GM_info.downloadMode : null,
+        scriptHandler: typeof GM_info !== 'undefined' && GM_info ? GM_info.scriptHandler : null
+    });
     // Violentmonkey 2.50.0 stringifies a Blob before reaching the browser API,
     // producing "[object Blob]". A blob: URL works in both Tampermonkey and
     // Violentmonkey's Chromium Browser API path. Keep it alive until completion.
@@ -4336,8 +4725,23 @@ function downloadFile(content, filename, mime, waitForCompletion) {
                 url,
                 name: filename,
                 saveAs: true,
-                onload: result => finish(null, result),
+                onload: result => {
+                    console.info('[ABX] Download handoff:', {
+                        method: 'GM_download',
+                        phase: 'completed',
+                        mimeType: mime,
+                        elapsedMs: Date.now() - downloadStartedAt
+                    });
+                    finish(null, result);
+                },
                 onerror: result => {
+                    console.warn('[ABX] Download handoff:', {
+                        method: 'GM_download',
+                        phase: 'error',
+                        mimeType: mime,
+                        elapsedMs: Date.now() - downloadStartedAt,
+                        error: result && result.error || 'unknown'
+                    });
                     if (abxIsDownloadCancellation(result)) {
                         finish(null, { cancelled: true });
                         return;
@@ -4471,8 +4875,15 @@ function injectDialogCSS() {
 }
 .export-dialog-html-print, .export-dialog-pdf-profile { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--abx-dialog-border); }
 .export-dialog-sequential { margin: 0 0 18px; padding: 12px; border: 1px solid var(--abx-dialog-border); border-radius: 8px; background: var(--abx-dialog-surface-muted); }
-.export-dialog-sequential .export-dialog-option { min-height: 36px; font-weight: 600; }
-.export-dialog-sequential .export-dialog-hint { margin: 4px 0 0; }
+.export-dialog-sequential .export-dialog-option { align-items: flex-start; gap: 10px; min-height: 36px; }
+.export-dialog-sequential .export-dialog-option input { margin-top: 2px; }
+.export-dialog-sequential-copy { display: flex; flex: 1 1 auto; flex-direction: column; gap: 3px; min-width: 0; }
+.export-dialog-sequential-copy strong { color: var(--abx-dialog-text); font-size: 14px; line-height: 1.3; }
+.export-dialog-sequential-copy small { color: var(--abx-dialog-muted); font-size: 12px; font-weight: 400; line-height: 1.4; }
+.export-dialog-sequential-details { margin: 8px 0 0 28px; }
+.export-dialog-sequential-details > summary { color: var(--abx-dialog-accent); cursor: pointer; font-size: 12px; line-height: 1.4; }
+.export-dialog-sequential-info { margin-top: 6px; color: var(--abx-dialog-muted); font-size: 12px; line-height: 1.45; }
+.export-dialog-sequential-info p + p { margin-top: 6px; }
 .export-dialog-html-print[hidden], .export-dialog-pdf-profile[hidden] { display: none !important; }
 .export-dialog-html-print .export-dialog-label, .export-dialog-pdf-profile .export-dialog-label { margin-bottom: 7px; }
 .export-dialog-option--sources { margin-top: 0; font-size: 13px; }

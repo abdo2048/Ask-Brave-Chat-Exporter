@@ -17,14 +17,14 @@ The released script remains one IIFE. Avoid a large modular rewrite unless it is
 |---|---|
 | Metadata and configuration | Userscript header, `CONFIG`, preference helpers |
 | Early installation | `abxInstallButtonGuard()`, `init()` |
-| Capture | `window.fetch` / XHR wrappers, `abxHandleEvent()` |
+| Capture | Page-realm `fetch` bridge (`abxExportToPage()`), XHR fallback, `abxHandleEvent()` |
 | Conversation store | `window.__braveExporterData`, `__ABX.convs` |
 | Visible conversation | `abxBuildVisibleConversation()`, matching helpers |
 | Clipboard fallback | `clickAndCapture()`, clipboard-write tap |
 | Export dialog | `showExportDialog()`, dialog CSS |
 | Markdown | `generateMarkdown()` |
 | HTML | `generateHTML()`, `buildPrintCSS()`, TOC helpers |
-| PDF | `printHTMLInPopup()` |
+| PDF | `printHTMLInPageFrame()` — sandboxed in-page `srcdoc` iframe, automatic close after print entry, explicit retry after silent return |
 | Downloads | `downloadFile()`, sequential-download helpers |
 | Diagnostics | `abxBeginExportDiagnostics()`, local report dialog |
 
@@ -45,7 +45,7 @@ The released script remains one IIFE. Avoid a large modular rewrite unless it is
 3. The selected generators produce Markdown and/or HTML.
 4. Markdown and HTML use browser download behavior.
 5. PDF uses a sandboxed preview and the browser print dialog.
-6. Sequential mode controls whether a later file starts immediately, after a manager callback, or after explicit Continue.
+6. Sequential mode controls whether a later file starts immediately, after a verified Browser API completion callback, or after explicit Continue. Violentmonkey on Firefox and managers in Native mode use the manual path; the selected capability and fallback reason are logged.
 
 ## Preference model
 

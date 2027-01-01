@@ -2,12 +2,17 @@
 
 Public release history.
 
-## v1.5.13 (release candidate)
+## v1.5.13 (integration candidate; not published)
 
-- **Opt-in automatic sequential downloads.** When supported, selected Markdown and HTML files use `GM_download` callbacks so the next Save As dialog starts after the previous download finishes. The option remains off by default and is remembered per Brave origin.
-- **Manual fallback preserved.** Violentmonkey/Firefox and native download modes keep the explicit Continue to next file step because they do not expose reliable native Save As completion detection.
+- **Clearer download controls.** The export dialog uses the action-oriented label “Download files one at a time” and keeps manager requirements and PDF-specific behavior in a collapsed compatibility disclosure.
+- **Opt-in automatic sequential downloads.** When a supported manager reports Browser API mode, selected Markdown and HTML files use `GM_download` completion callbacks. Use Browser API mode in Tampermonkey; in Violentmonkey, enable **Settings | Backup → Use browser download API** and grant downloads permission on Chromium. The option remains off by default and is remembered per Brave origin.
+- **Manual fallback preserved.** Native download mode, unverified manager/browser combinations, and Violentmonkey on Firefox retain the explicit Continue to next file step because they cannot reliably signal when Save As finishes; the exporter does not infer closure from arbitrary delays.
 - **Ambiguous download handling.** A bare Tampermonkey/Chromium `not_succeeded` result is non-blocking and recorded in diagnostics; it is not treated as confirmed cancellation. Detailed failures remain fatal.
-- **Clearer completion copy.** Cancelled, unconfirmed, and manual-fallback exports report that export actions finished and ask the user to check browser downloads; they do not claim native download completion.
+- **Firefox page-realm bridge.** Uses the Tampermonkey JavaScript sandbox and exported page callbacks where required, with direct page-context callbacks for managers that inject into the page. The stream remains passively observed with `ReadableStream.tee()`.
+- **Safer clipboard capture.** Leaves `Clipboard.write()` untouched, captures primitive `writeText()` values, preserves the page-realm Promise contract, and suppresses native writes for exporter-generated synthetic Copy clicks.
+- **In-page PDF preview.** Replaces the Firefox `about:blank` popup with a sandboxed `srcdoc` iframe overlay. The overlay closes after a print attempt enters the print algorithm; if the browser silently skips printing, it remains available with an explicit retry control. The native PDF Save As suggestion uses the sanitized export title, then restores Brave's original tab title.
+- **Safe PDF co-export ordering.** When a supported userscript manager exposes reliable download-completion callbacks, companion downloads complete before native PDF printing. With Sequential OFF, multiple companion downloads retain parallel behavior and PDF waits for all of them; with Sequential ON, they complete one at a time. When completion callbacks are unavailable, PDF prints first and ordinary downloads start afterward.
+- **Strict Sources matching retained.** Captured citations continue to require exact normalized question/answer matching and unambiguous citation signatures. Shopping data remains separate from formal Sources.
 
 ## v1.5.12
 

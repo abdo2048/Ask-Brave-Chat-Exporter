@@ -20,8 +20,9 @@ npm run check
 | `test_question_text.mjs` | Raw multiline questions, UI-control removal, clone safety, matching normalization |
 | `test_visible_answers.mjs` | Visible/regenerated answer selection and unambiguous Sources attachment |
 | `test_shopping_diagnostics.mjs` | Passive shopping capture, signed association, rendering, diagnostics privacy |
-| `test_auto_sequential.mjs` | `GM_download` capability matrix, Blob URL cleanup, cancellation, ambiguity, failures, fallback wiring |
-| `test_pdf_preview_timeout.mjs` | Preview timeout lifecycle while a native print dialog is open |
+| `test_auto_sequential.mjs` | Manager/browser/Browser API capability matrix, Violentmonkey Firefox fallback reason, Blob URL cleanup, cancellation, ambiguity, failures, and fallback wiring |
+| `test_pdf_preview_timeout.mjs` | In-page preview timeout cleanup, automatic print handoff, and silent-return retry fallback |
+| `test_export_pdf_handoff.mjs` | PDF co-export ordering, parallel-vs-sequential companion downloads, print-first fallback without callbacks, and unchanged non-PDF downloads |
 
 These tests use synthetic state. They do not prove live Brave capture, installed-manager behavior, or native dialogs.
 
@@ -44,11 +45,18 @@ Native behavior still requires manual testing:
 
 - Tampermonkey + Chrome.
 - Tampermonkey + Firefox.
-- Violentmonkey + Chrome.
-- Violentmonkey + Firefox fallback.
+- Violentmonkey + Chromium with **Use browser download API** enabled and downloads permission granted.
+- Violentmonkey + Chromium with the Browser API option disabled (manual fallback).
+- Violentmonkey + Firefox fallback, including when Browser API is selected.
 - Save As cancellation and continuation.
-- Browser print-to-PDF.
+- Browser print-to-PDF with HTML/Markdown co-exports and sequential downloads both enabled and disabled. With callbacks supported, Sequential OFF starts multiple companion downloads in parallel but waits for all before print; Sequential ON completes them one at a time before print. Without callbacks, PDF prints first, then the normal download behavior follows the setting.
 - Mobile keyboard/viewport behavior on a physical device when relevant.
+
+**Manual verification reported for the integrated v1.5.13 candidate:** Firefox 150.0.3 with Tampermonkey 5.5.1. HTML + PDF with Sequential OFF, Markdown + HTML + PDF with Sequential OFF and ON, and automatic preview closure after successful printing were reported working. Console logs confirmed successful `GM_download` callbacks, parallel Markdown/HTML completion when OFF, and native `beforeprint` entry. Earlier private Candidate 4.3 checks also covered answer capture, Brave Copy, shopping results, both PDF profiles, and PDF printing. This report verifies one browser/manager combination. A separate follow-up test of the PDF filename/title correction was reported working in Chrome + Tampermonkey, but the browser/manager versions and console log were not supplied; treat this as a focused PDF-path check, not full Chrome compatibility certification. A subsequent Violentmonkey + Google Chrome test confirmed automatic sequencing with `downloadMode: "browser"` and `supported: true`. Violentmonkey + Firefox deliberately retains the manual Continue handoff: its current Firefox implementation routes downloads through a tab-based anchor path and does not expose Save As closure to the userscript. A separate Google Chrome + Violentmonkey test with **Use browser download API** disabled and Sequential ON confirmed the manual Continue fallback works; exact browser and manager versions were not supplied. The Violentmonkey setting is located at **Settings | Backup → Use browser download API**.
+
+The page bridge uses manager-specific metadata: Tampermonkey's `@sandbox JavaScript` for the Firefox userscript world, and Violentmonkey's `@inject-into page` for direct page-world injection. Verify the selected manager actually injects into the page realm when `exportFunction` is unavailable.
+
+For download-sequencing checks, record `GM_info.scriptHandler`, `GM_info.downloadMode`, browser/version, and the relevant Browser API setting. In Violentmonkey, `downloadMode: "native"` means the manual Continue path is expected; Firefox uses the manual fallback regardless of that setting. The candidate writes the same values and a machine-readable fallback reason to the console.
 
 ## Provenance rules
 

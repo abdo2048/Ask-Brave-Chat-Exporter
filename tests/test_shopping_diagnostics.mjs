@@ -45,10 +45,13 @@ function extractRegion(startMarker, endMarker, label) {
 }
 
 function extractFetchWrapper() {
-  const start = src.indexOf('var __abxFetchWrapper = function (input, init) {');
-  if (start < 0) throw new Error('Missing passive fetch wrapper');
-  const end = src.indexOf('\ntry { window.fetch = __abxFetchWrapper; }', start);
-  if (end < 0) throw new Error('Could not find end of passive fetch wrapper');
+  // The page-realm bridge splits response handling from the fetch wrapper.
+  // Extract the production helper/wrapper region rather than duplicating
+  // shopping request/response logic inside this regression.
+  const start = src.indexOf('const __ABX_ORIGINAL_PAGE_FETCH = __ABX_PAGE_WINDOW.fetch;');
+  if (start < 0) throw new Error('Missing page-realm passive fetch bridge');
+  const end = src.indexOf('\ntry {\n    const __abxPageFetchWrapper = abxExportToPage(__abxFetchWrapper);', start);
+  if (end < 0) throw new Error('Could not find end of page-realm passive fetch bridge');
   return src.slice(start, end).trimEnd();
 }
 
@@ -85,7 +88,15 @@ function makeContext() {
     };
     var __ABX_LAST_EXPORT_DIAGNOSTICS = null;
     var __ABX_NATIVE_CLIPBOARD_WRITE_TEXT = null;
-    var CONFIG = { SCRIPT_VERSION: '1.5.9', INCLUDE_RESOURCES: 'cited', SHOPPING_IN_PRINT_KEY: 'abx_shopping_in_print_v1' };
+    var __ABX_PAGE_WINDOW = {
+      fetch: function () { return globalThis.origFetch.apply(null, arguments); },
+      Headers: Headers,
+      Response: Response
+    };
+    var __ABX_BRIDGE_DIAG = { streamResponses: 0, completedStreams: 0 };
+    function abxPublishBridgeDiagnostics() {}
+    function abxExportToPage(fn) { return fn; }
+    var CONFIG = { SCRIPT_VERSION: '1.5.13', INCLUDE_RESOURCES: 'cited', SHOPPING_IN_PRINT_KEY: 'abx_shopping_in_print_v1' };
   `, context);
   return context;
 }
@@ -750,7 +761,7 @@ const copyButton = findElement(preview, node => node.id === 'copy-diagnostics-co
 assert.ok(copyButton, 'a second explicit confirmation button is present');
 await copyButton.listeners.click[0]({});
 assert.equal(clipboardWrites.length, 1, 'the report is copied only after explicit confirmation');
-assert.equal(JSON.parse(clipboardWrites[0]).scriptVersion, '1.5.9');
+assert.equal(JSON.parse(clipboardWrites[0]).scriptVersion, '1.5.13');
 const status = findElement(preview, node => node.attributes.role === 'status');
 assert.match(status.textContent, /clipboard was replaced/i);
 const cancelPreview = ctx.showDiagnosticsPreview(previewSelection);

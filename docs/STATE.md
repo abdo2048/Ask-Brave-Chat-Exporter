@@ -9,33 +9,37 @@
 - **GreasyFork:** script 561042, version 1.5.12
 - **Runtime body parity:** GitHub and GreasyFork bodies are identical after removing platform-specific metadata headers.
 
-## Release candidate
+## Integration candidate
 
 - **Version:** 1.5.13
-- **Status:** not published
-- **Branch:** `feature/opt-in-gm-download`
-- **SHA-256:** `18323af3a2b303dea3b0c35ba2e8f21e3317e8b3b55a72ca7071866024b7f2ff`
-- **Change:** opt-in `GM_download` sequencing with manual fallback and non-blocking ambiguous-result diagnostics.
+- **Status:** integration branch only; not published and not approved for release
+- **Branch:** `release/v1.5.13-integration`
+- **Base:** public `main` commit `a407200f1cda56edb27a6b856e175c9e7f1028a6`
+- **SHA-256:** `280e3a723e6be1ae3786274c63d5c022d3854e5d3a34d23a6268a16198c2c073`
+- **Changes:** opt-in `GM_download` sequencing with explicit Browser API mode prerequisites; capability diagnostics for manual fallback; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return; callback-aware companion downloads before PDF when supported, preserving parallel-vs-sequential semantics; PDF-first ordering when reliable download completion cannot be observed; Chrome PDF Save As filename uses the sanitized export title while the original Brave tab title is restored after each print invocation.
+- **Manual verification reported:** the integrated v1.5.13 candidate on Firefox 150.0.3 / Tampermonkey 5.5.1 passed HTML + PDF with Sequential OFF, Markdown + HTML + PDF with Sequential OFF and ON, automatic preview closure after successful print, and the expected `GM_download` completion callbacks. Logs confirmed parallel Markdown/HTML completion when OFF and successful `beforeprint` entry. This is one verified browser/manager configuration, not certification of the full compatibility matrix. A follow-up Chrome + Tampermonkey test after the PDF-title correction was reported working; exact browser/manager versions and a console log were not supplied, so this records a focused PDF filename/title check rather than full Chrome compatibility certification. A separate Violentmonkey + Google Chrome test confirmed automatic sequencing with `GM_info.downloadMode: "browser"` and capability reason `browser-api-completion-callbacks`; the exact browser and manager versions were not supplied. Violentmonkey + Firefox retains the manual Continue fallback by design because its current download path does not expose native Save As closure. A separate Google Chrome + Violentmonkey test with the Browser API option disabled and Sequential ON confirmed the manual Continue fallback works; exact browser and manager versions were not supplied. The candidate logs the capability decision and fallback reason for diagnosis. Earlier private Candidate 4.3 checks also covered answer capture, Brave Copy, shopping export, both PDF profiles, and PDF printing.
 
 ## Current behavior
 
-- Passive capture on `search.brave.com` and `safe.search.brave.com`.
-- Markdown, standalone HTML, and sandboxed browser print-to-PDF.
+- Passive capture on `search.brave.com` and `safe.search.brave.com`, using a page-realm fetch bridge and XHR fallback without additional Brave requests.
+- Markdown, standalone HTML, and sandboxed in-page browser print-to-PDF.
 - Cited Sources are included only when the visible answer match is unambiguous.
 - Shopping results are captured separately and rendered at matching answer positions.
 - Sequential downloads are opt-in, default off, and persisted independently per Brave origin.
+- For PDF co-exports, supported managers wait for companion downloads before printing; Sequential OFF keeps multiple companion downloads parallel, while Sequential ON serializes them.
 - Version 1.5.12 uses `@grant none` and the explicit **Continue to next file** gate.
-- The 1.5.13 release candidate uses `GM_download` when the selected manager/browser supports reliable automatic sequencing; unsupported combinations retain the manual gate.
+- The 1.5.13 integration candidate uses `GM_download` only when a supported manager reports Browser API mode; Violentmonkey on Firefox and Native mode retain the manual gate. The detected capability and reason are logged when relevant.
+- The Firefox capture bridge uses `exportFunction` when Tampermonkey places the script in its JavaScript sandbox, and direct callbacks when the manager injects into the page realm.
 
 ## Development status
 
 Repository consolidation is complete. The public repository is the development and product source of truth.
 
-The 1.5.13 release candidate adds opt-in automatic sequencing without changing the default native download path.
+The 1.5.13 integration candidate combines opt-in automatic sequencing with the manually verified Firefox page bridge and in-page PDF print fallback. The branch has not yet completed the full manager/browser verification matrix.
 
 ## Approved next work
 
-1. Manually verify the 1.5.13 release candidate in Tampermonkey and Violentmonkey on Chrome and Firefox.
+1. Manually verify the 1.5.13 release candidate in Tampermonkey and Violentmonkey on Chrome and Firefox, recording the manager's Browser API mode and the resulting capability diagnostic.
 2. Add configurable export-title length.
 3. Add filename templates using `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`.
 4. Reorganize the export dialog without changing existing behavior.
@@ -50,4 +54,4 @@ The 1.5.13 release candidate adds opt-in automatic sequencing without changing t
 
 ## Verification baseline
 
-The 1.5.13 release candidate passes the offline Node regressions in `tests/`, including the automatic-sequencing capability matrix, Blob URL cleanup, ambiguity handling, detailed failures, and fallback wiring. Browser/print tests require additional local setup described in `docs/TESTING.md`.
+The public-main CI run at the integration base passed. The integrated branch's offline regressions and release checks must be run before review is complete. Manual verification reported for the private Candidate 4.3 build is recorded above; it is not a substitute for testing the production-metadata integration branch or the remaining manager/browser combinations.
