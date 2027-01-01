@@ -12,14 +12,21 @@
 ## v1.5.13 release candidate
 
 - **Version:** 1.5.13
-- **Status:** merged into public `main`; not published and still pending release-owner approval.
+- **Status:** merged into public `main`; not published. Release publication remains owner-controlled.
 - **Pull request:** [#17](https://github.com/abdo2048/Ask-Brave-Chat-Exporter/pull/17)
 - **Merge commit:** `862018c63a86cb8cbfd1a34e3a33610e135126e3`
 - **Integration branch:** `release/v1.5.13-integration`
 - **SHA-256:** `280e3a723e6be1ae3786274c63d5c022d3854e5d3a34d23a6268a16198c2c073`
 - **Changes:** opt-in `GM_download` sequencing with explicit Browser API mode prerequisites; capability diagnostics for manual fallback; Firefox page-realm capture/clipboard bridge with same-realm fallback; in-page sandboxed PDF preview with print retry on silent return; callback-aware companion downloads before PDF when supported, preserving parallel-vs-sequential semantics; PDF-first ordering when reliable download completion cannot be observed; Chrome PDF Save As filename uses the sanitized export title while the original Brave tab title is restored after each print invocation.
-- **Manual verification reported:** the integrated v1.5.13 candidate on Firefox 150.0.3 / Tampermonkey 5.5.1 passed HTML + PDF with Sequential OFF, Markdown + HTML + PDF with Sequential OFF and ON, automatic preview closure after successful print, and the expected `GM_download` completion callbacks. Logs confirmed parallel Markdown/HTML completion when OFF and successful `beforeprint` entry. This is one verified browser/manager configuration, not certification of the full compatibility matrix. A follow-up Chrome + Tampermonkey test after the PDF-title correction was reported working; exact browser/manager versions and a console log were not supplied, so this records a focused PDF filename/title check rather than full Chrome compatibility certification. A separate Violentmonkey + Google Chrome test confirmed automatic sequencing with `GM_info.downloadMode: "browser"` and capability reason `browser-api-completion-callbacks`; the exact browser and manager versions were not supplied. Violentmonkey + Firefox retains the manual Continue fallback by design because its current download path does not expose native Save As closure. A separate Google Chrome + Violentmonkey test with the Browser API option disabled and Sequential ON confirmed the manual Continue fallback works; exact browser and manager versions were not supplied. The candidate logs the capability decision and fallback reason for diagnosis. Earlier private Candidate 4.3 checks also covered answer capture, Brave Copy, shopping export, both PDF profiles, and PDF printing.
 
+### Manual verification reported (2027-01-01)
+
+- **Chrome 159.0.8154.113 / Tampermonkey 5.5.1:** Browser API enabled with Sequential ON and OFF; completion-aware companion downloads finished before PDF printing and the suggested PDF filename was correct. Default/Native with Sequential ON produced PDF → Markdown → explicit Continue → HTML. Default/Native with Sequential OFF produced PDF first, followed by Markdown and HTML in the native download flow; the PDF filename was correct.
+- **Chrome 159.0.8154.113 / Violentmonkey 2.50.0:** earlier manual checks confirmed automatic sequencing with Browser API enabled and the manual Continue fallback with Browser API disabled, Sequential ON.
+- **Firefox 150.0.3 / Tampermonkey 5.5.1:** previously reported checks covered HTML + PDF with Sequential OFF, Markdown + HTML + PDF with Sequential OFF and ON, successful preview closure, and `GM_download` completion callbacks.
+- **Firefox 150.0.3 / Violentmonkey Beta 2.50.8:** Browser API enabled and disabled were each tested with Sequential ON and OFF. ON produced PDF → Markdown → Continue → HTML; OFF produced PDF first, then Markdown and HTML together. The `violentmonkey-firefox-tab-download` fallback was expected in all four cases.
+- **Diagnostic note:** Chrome + Tampermonkey reported `browser: "Unknown"` although the tested browser/version were known. The manager, mode, supported flag, and reason remained correct; this did not affect download behavior.
+- These are reported manual results for the listed configurations, not exhaustive certification of all browser/manager versions or every native Save As cancellation path.
 ## Current behavior
 
 - Passive capture on `search.brave.com` and `safe.search.brave.com`, using a page-realm fetch bridge and XHR fallback without additional Brave requests.
@@ -36,16 +43,14 @@
 
 Repository consolidation is complete. The public repository is the development and product source of truth.
 
-The 1.5.13 release candidate is merged into public `main`. The merge commit passed CI run [#75](https://github.com/abdo2048/Ask-Brave-Chat-Exporter/actions/runs/53133657428), including `npm test` and `npm run check`. Publication remains owner-controlled. Before release, complete the remaining manager/browser manual checks, prepare the GreasyFork metadata variant, and verify GitHub/GreasyFork runtime-body parity.
-
+The v1.5.13 candidate is merged into public `main`. The reported manual compatibility matrix is now complete for the configurations listed above. Publication remains owner-controlled; the GitHub tag/release and GreasyFork update have not been published.
 ## Approved next work
 
-1. Manually verify the 1.5.13 release candidate in Tampermonkey and Violentmonkey on Chrome and Firefox, recording the manager's Browser API mode and the resulting capability diagnostic.
+1. Prepare the v1.5.13 GitHub release and GreasyFork publication variant after release-owner approval.
 2. Add configurable export-title length.
 3. Add filename templates using `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`.
 4. Reorganize the export dialog without changing existing behavior.
 5. Build the Markdown-to-HTML converter as a separate project.
-
 ## Deferred
 
 - Session-scoped bulk export.
@@ -55,4 +60,4 @@ The 1.5.13 release candidate is merged into public `main`. The merge commit pass
 
 ## Verification baseline
 
-Post-merge CI for `862018c63a86cb8cbfd1a34e3a33610e135126e3` passed: run [#75](https://github.com/abdo2048/Ask-Brave-Chat-Exporter/actions/runs/53133657428) completed both the offline regression suite and release-integrity check. The manual verification record above remains narrower than the full release matrix; do not treat automated tests as certification of native Save As dialogs or every installed manager/browser combination.
+Post-merge CI for `862018c63a86cb8cbfd1a34e3a33610e135126e3` passed: run [#75](https://github.com/abdo2048/Ask-Brave-Chat-Exporter/actions/runs/53133657428) completed both the offline regression suite and release-integrity check. The recorded manual evidence is limited to the browser/manager/version combinations listed above; do not treat automated tests as certification of native Save As dialogs or every installed manager/browser combination.
