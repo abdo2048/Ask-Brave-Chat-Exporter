@@ -39,7 +39,7 @@ When changing DOM, layout, capture, or print behavior, run the relevant browser 
 - Result.
 - Limitations.
 
-## Manual verification
+## Manual verification requirements
 
 Native behavior still requires manual testing:
 
@@ -52,9 +52,9 @@ Native behavior still requires manual testing:
 - Browser print-to-PDF with HTML/Markdown co-exports and sequential downloads both enabled and disabled. With callbacks supported, Sequential OFF starts multiple companion downloads in parallel but waits for all before print; Sequential ON completes them one at a time before print. Without callbacks, PDF prints first, then the normal download behavior follows the setting.
 - Mobile keyboard/viewport behavior on a physical device when relevant.
 
-## Manual verification
+## Reported manual verification
 
-**Manual verification reported for the merged v1.5.13 candidate (2027-01-01):**
+**Merged v1.5.13 candidate (2027-01-01):**
 
 ### Chrome + Tampermonkey
 
