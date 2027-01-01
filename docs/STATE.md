@@ -9,7 +9,7 @@
 - **GreasyFork:** script 561042, version 1.5.12
 - **Runtime body parity:** GitHub and GreasyFork bodies are identical after removing platform-specific metadata headers.
 
-## v1.5.13 release candidate
+## v1.5.13 release preparation
 
 - **Version:** 1.5.13
 - **Status:** merged into public `main`; not published. Release publication remains owner-controlled.
@@ -36,17 +36,17 @@
 - Sequential downloads are opt-in, default off, and persisted independently per Brave origin.
 - For PDF co-exports, supported managers wait for companion downloads before printing; Sequential OFF keeps multiple companion downloads parallel, while Sequential ON serializes them.
 - Version 1.5.12 uses `@grant none` and the explicit **Continue to next file** gate.
-- The 1.5.13 integration candidate uses `GM_download` only when a supported manager reports Browser API mode; Violentmonkey on Firefox and Native mode retain the manual gate. The detected capability and reason are logged when relevant.
+- Version 1.5.13 uses `GM_download` only when a supported manager reports Browser API mode; Violentmonkey on Firefox and Native mode retain the manual gate. The detected capability and reason are logged when relevant.
 - The Firefox capture bridge uses `exportFunction` when Tampermonkey places the script in its JavaScript sandbox, and direct callbacks when the manager injects into the page realm.
 
 ## Development status
 
 Repository consolidation is complete. The public repository is the development and product source of truth.
 
-The v1.5.13 candidate is merged into public `main`. The reported manual compatibility matrix is now complete for the configurations listed above. Publication remains owner-controlled; the GitHub tag/release and GreasyFork update have not been published.
+Version 1.5.13 is merged into public `main`. The reported manual compatibility matrix is now complete for the configurations listed above. Publication remains owner-controlled; the GitHub tag/release and GreasyFork update have not been published.
 ## Approved next work
 
-1. Prepare the v1.5.13 GitHub release and GreasyFork publication variant after release-owner approval.
+1. Publish the prepared v1.5.13 GitHub release and GreasyFork version after release-owner approval.
 2. Add configurable export-title length.
 3. Add filename templates using `{title}`, `{date}`, `{time}`, `{timestamp}`, and optional `{chat_id}`.
 4. Reorganize the export dialog without changing existing behavior.
