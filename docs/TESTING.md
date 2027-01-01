@@ -54,7 +54,7 @@ Native behavior still requires manual testing:
 
 ## Reported manual verification
 
-**Merged v1.5.13 candidate (2027-01-01):**
+**Merged v1.5.13 build (2027-01-01):**
 
 ### Chrome + Tampermonkey
 
