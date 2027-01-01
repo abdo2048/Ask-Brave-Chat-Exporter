@@ -18,7 +18,7 @@ Version 1.5.12 uses `@grant none` and native browser downloads. Sequential mode 
 
 The candidate adds `@grant GM_download` and `@grant GM_info`. Automatic sequencing is opt-in and default off. Native downloads remain the default path when the option is disabled.
 
-## Page-realm bridge integration candidate
+## Page-realm bridge in merged v1.5.13
 
 The 1.5.13 integration candidate uses two manager-specific metadata directives:
 
@@ -53,6 +53,10 @@ Automatic sequencing is available only when the manager/browser integration repo
 Chrome + Tampermonkey diagnostics reported `browser: "Unknown"` in the tested build because the manager did not provide a usable browser name in the reported metadata. The manager, mode, support decision, and fallback reason were correct. This is a display/diagnostic limitation only and does not affect download behavior.
 
 These results are reported manual evidence for the exact configurations above, not a claim that every release/browser/manager combination has been independently certified. Native Save As dialogs must be verified manually; the offline suite cannot certify them.
+
+In Tampermonkey, select **Browser API** for automatic sequencing. In Violentmonkey on Chromium, enable **Settings | Backup → Use browser download API** and grant the downloads permission. The capability gate relies on the manager-reported `GM_info.downloadMode`; if it reports `native`, the manual Continue fallback is expected. Violentmonkey on Firefox uses the manual fallback even when Browser API is selected. In Tampermonkey + Chrome, add `/\\.(md|html|pdf)$/` to **Whitelisted File Extensions** when using the Browser API download mode.
+
+A bare Tampermonkey/Chromium `not_succeeded` result is ambiguous. The implementation treats that result as non-blocking and records it in diagnostics; it does not treat it as confirmed cancellation. Detailed failures remain errors.
 
 ## Violentmonkey + Firefox limitation
 
