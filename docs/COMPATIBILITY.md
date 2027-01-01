@@ -45,7 +45,7 @@ Automatic sequencing is available only when the manager/browser integration repo
 | Chrome 159.0.8154.113 / Violentmonkey 2.50.0 | Browser API | ON | Automatic sequencing reported working; capability reason `browser-api-completion-callbacks`. |
 | Chrome 159.0.8154.113 / Violentmonkey 2.50.0 | Native | ON | Manual Continue fallback reported working; capability reason `browser-api-mode-not-enabled`. |
 | Firefox 150.0.3 / Tampermonkey 5.5.1 | Browser API | OFF and ON | Previously reported integrated-candidate checks: HTML + PDF OFF; Markdown + HTML + PDF OFF and ON; successful print-preview close and completion callbacks. |
-| Firefox 150.0.3 / Violentmonkey Beta 2.50.8 | Browser API | ON | PDF first, Markdown, Continue prompt, then HTML; expected Firefox tab-download fallback. |
+| Firefox 150.0.3 / Violentmonkey Beta 2.50.8 | Browser API | ON | PDF first, Markdown, Continue prompt, then HTML; expected fallback reason `violentmonkey-firefox-tab-download`. |
 | Firefox 150.0.3 / Violentmonkey Beta 2.50.8 | Browser API | OFF | PDF first, then Markdown and HTML together; expected Firefox tab-download fallback. |
 | Firefox 150.0.3 / Violentmonkey Beta 2.50.8 | Native | ON | PDF first, Markdown, Continue prompt, then HTML; expected Firefox tab-download fallback. |
 | Firefox 150.0.3 / Violentmonkey Beta 2.50.8 | Native | OFF | PDF first, then Markdown and HTML together; expected Firefox tab-download fallback. |
@@ -56,7 +56,7 @@ These results are reported manual evidence for the exact configurations above, n
 
 ## Violentmonkey + Firefox limitation
 
-Violentmonkey routes Firefox downloads through an in-tab path rather than `browser.downloads` on supported Firefox versions. Its `GM_download` completion callback follows the userscript manager's in-tab handoff rather than a browser-download completion event, so it cannot safely tell the exporter when a native Save As dialog closes. The exporter deliberately uses the manual Continue step rather than arbitrary delays. This is an implementation limitation of the manager/browser integration, not a defect in the exporter's sequencing state machine.
+Violentmonkey routes Firefox downloads through an in-tab path rather than `browser.downloads` on supported Firefox versions. Its `GM_download` completion callback follows the userscript manager's in-tab handoff rather than a browser-download completion event, so it cannot safely tell the exporter when a native Save As dialog closes. The exporter deliberately uses the manual Continue step rather than arbitrary delays; diagnostics report `violentmonkey-firefox-tab-download` even when Browser API mode is selected. This is an implementation limitation of the manager/browser integration, not a defect in the exporter's sequencing state machine.
 
 For Chromium, use the Browser API option described above. The candidate logs `[ABX] Download sequencing capability` with the detected manager, browser, mode, and fallback reason whenever the sequential setting or PDF co-export ordering makes the capability relevant.
 
