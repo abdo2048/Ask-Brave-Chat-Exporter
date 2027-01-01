@@ -83,13 +83,14 @@
 - **PDF layout checks:** Reading table pagination and Contents-padding tests pass in headless Firefox 153.5.0 ESR with A4/0.5in/background-on settings. The tests cover repeated headers and long-table continuation as well as the Reading-only Contents inset. Headless/offline checks do not certify every browser's native print dialog or userscript-manager combination. Manual verification reported a native Reading-PDF pass in Firefox 150.0.3/Tampermonkey 5.5.0; this is one reported configuration, not an exhaustive matrix.
 - **Firefox clipboard handling** — observes the page's clipboard-write calls instead of trying to read the clipboard without a user gesture.
 - **Localized Copy-button detection** — recognizes the supplied Brave labels for 49 display-language entries (38 distinct fallback labels, including legacy aliases).
+- **v1.5.13 manual download checks:** reported on Chrome 159.0.8154.113 with Tampermonkey 5.5.1 and Violentmonkey 2.50.0, and Firefox 150.0.3 with Tampermonkey 5.5.1 and Violentmonkey Beta 2.50.8. Browser API completion is used only on supported combinations; Native mode and Violentmonkey on Firefox use the explicit Continue fallback. Other versions and configurations are not implied to be certified.
 
 ### Userscript managers
 
 | Manager | Status | Notes |
 |---|---|---|
-| **Tampermonkey** | Intended target | Browser/manager/version combinations are not all independently certified. |
-| **Violentmonkey** | Intended target | Browser/manager/version combinations are not all independently certified. |
+| **Tampermonkey** | Intended target | v1.5.13 manual checks reported on Chrome 159.0.8154.113 and Firefox 150.0.3 with version 5.5.1. Other combinations are not implied to be certified. |
+| **Violentmonkey** | Intended target | v1.5.13 manual checks reported on Chrome 159.0.8154.113 (2.50.0) and Firefox 150.0.3 (Beta 2.50.8); Firefox uses the manual fallback. Other combinations are not implied to be certified. |
 | **Greasemonkey** | Not supported | No compatibility promise. |
 
 ---
@@ -194,6 +195,7 @@ The exporter validates the sandboxed preview document before waiting for fonts a
 
 See [CHANGELOG.md](https://github.com/abdo2048/Ask-Brave-Chat-Exporter/blob/main/CHANGELOG.md) for the public release history:
 
+- **v1.5.13** — manager-aware sequential downloads with Browser API completion, manual Continue fallback for Native mode and Violentmonkey on Firefox, callback-aware PDF co-export ordering, clearer download controls, and sandboxed PDF preview close/retry with corrected suggested filenames.
 - **v1.5.12** — remembers the optional Sequential downloads choice separately per Brave Search host, while retaining the explicit Continue gate and the `@grant none` release flow.
 - **v1.5.11** — preserves raw multiline question text; improves the PDF preview wait lifecycle and Reading layout while retaining long-table fragmentation and repeated headers.
 - **v1.5.10** — Search-to-Ask continuity across standard and Safe Search, with a version bump so managers can offer the update.
