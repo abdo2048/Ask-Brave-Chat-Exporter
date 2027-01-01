@@ -2,7 +2,7 @@
 
 Public release history.
 
-## v1.5.13 (integration candidate; not published)
+## v1.5.13
 
 - **Clearer download controls.** The export dialog uses the action-oriented label “Download files one at a time” and keeps manager requirements and PDF-specific behavior in a collapsed compatibility disclosure.
 - **Opt-in automatic sequential downloads.** When a supported manager reports Browser API mode, selected Markdown and HTML files use `GM_download` completion callbacks. Use Browser API mode in Tampermonkey; in Violentmonkey, enable **Settings | Backup → Use browser download API** and grant downloads permission on Chromium. The option remains off by default and is remembered per Brave origin.
