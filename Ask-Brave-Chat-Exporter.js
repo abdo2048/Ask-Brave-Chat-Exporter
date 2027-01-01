@@ -4695,7 +4695,7 @@ function downloadFile(content, filename, mime, waitForCompletion) {
         return Promise.resolve();
     }
     if (typeof GM_download !== 'function') {
-        return Promise.reject(new Error('GM_download is unavailable. Turn off “Wait for each Save As dialog” or use a userscript manager that supports GM_download.'));
+        return Promise.reject(new Error('GM_download is unavailable. Turn off “Download files one at a time” or use a userscript manager that supports GM_download.'));
     }
     const blob = new Blob([content], { type: mime });
     const downloadStartedAt = Date.now();
